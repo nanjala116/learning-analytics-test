@@ -27,6 +27,50 @@ Then query, for example:
 
 The prototype now includes prerequisite-aware path generation, synthetic data, and a simple probabilistic score-based mastery estimator. The estimator is an approximate baseline, not exact Bayesian-network inference.
 
+## MVP implementation slice: 50 learners and Beta evidence updates
+
+The pre-coding design is recorded in [`docs/pre-coding-report.md`](docs/pre-coding-report.md). The first Python implementation slice preserves the Prolog concept layer and adds a reproducible event-indexed synthetic cohort:
+
+- exactly 50 learners across six archetypes;
+- concept-specific familiarity records;
+- 45-question comprehensive baseline and final parallel forms;
+- 20-question formative assessments and targeted retests;
+- question-level observed responses with concept and question-category labels;
+- a separate ground-truth file for evaluation only;
+- a transparent sequential Beta-Bernoulli evidence updater using `Beta(1,1)`;
+- a retest recommendation when strong advanced evidence coexists with a weak prerequisite estimate.
+
+Generate the cohort from the repository root:
+
+```bash
+python3 synthetic_mvp.py --seed 123 --learners 50 --output-dir data/synthetic
+```
+
+Run the first evidence updater:
+
+```bash
+python3 bayesian_mvp.py \
+  --input data/synthetic/assessments_observed.csv \
+  --output data/synthetic/mastery_posteriors.csv \
+  --recommendations data/synthetic/retest_recommendations.csv
+```
+
+Run the Python MVP tests:
+
+```bash
+python3 -m unittest -v test_mvp.py
+```
+
+The current updater calculates a concept-level posterior mean using:
+
+```text
+posterior_mean = (alpha + correct) / (alpha + beta + total)
+```
+
+It starts each learner/concept with `alpha=1`, `beta=1` and carries the resulting posterior parameters into the next evidence block. This is deliberately transparent and should be treated as a Beta-Bernoulli evidence baseline. It is not yet the final latent mastery network with learned response parameters, logistic assessment features, or a full hierarchical prior.
+
+`ground_truth_evaluation_only.csv` contains simulator labels and must not be provided to inference. It exists only to evaluate recovery of synthetic states. `learners.csv`, `familiarity.csv`, and `assessments_observed.csv` represent the observable inputs.
+
 ## Generate synthetic learner and quiz data
 
 Generate 20 fictional learners, with three randomized quiz items per concept:

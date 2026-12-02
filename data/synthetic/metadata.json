@@ -1,0 +1,20 @@
+{
+  "seed": 123,
+  "learner_count": 50,
+  "question_count": 9500,
+  "note": "ground_truth_evaluation_only.csv must not be supplied to inference",
+  "assessment_sizes": {
+    "baseline": 45,
+    "formative": 20,
+    "targeted_retest": 20,
+    "final": 45
+  },
+  "archetype_counts": {
+    "consistent_high_performer": 8,
+    "steady_average": 12,
+    "struggling_foundational": 10,
+    "late_bloomer": 8,
+    "uneven_transfer": 6,
+    "inconsistent_test_anxious": 6
+  }
+}
