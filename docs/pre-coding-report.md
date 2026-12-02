@@ -329,25 +329,25 @@ X_{i,c,t}\sim\operatorname{Binomial}(n_{c,t},p_{i,c,t})
 
 This Beta-binomial approach creates realistic variation: a strong learner can occasionally miss questions, and an average learner can sometimes perform unusually well.
 
-## 9. Synthetic learner archetypes
+## 9. Score-band-driven synthetic data
 
-The first synthetic cohort should include approximately 50 learners across several archetypes. The archetype is a data-generation device, not a hard classification that the inference model is allowed to see.
+The first synthetic cohort contains 50 learners with varied observable backgrounds, but no assigned archetype label. The learner's score band is derived from observed performance and is not supplied as an explanatory learner category to the inference model.
 
-Suggested distribution:
+The current score bands are:
 
-| Archetype | Approximate count | Typical trajectory |
+| Score band | Score range | Interpretation |
 |---|---:|---|
-| Consistent high performer | 8 | Usually 80–95% or higher |
-| Steady average learner | 12 | Usually 55–75%, gradual improvement |
-| Struggling foundational learner | 10 | Weak prerequisites, slow improvement |
-| Late bloomer | 8 | Weak early results, strong later improvement |
-| Uneven transfer learner | 6 | Strong on familiar procedures, weak on transfer or word problems |
-| Inconsistent or test-anxious learner | 6 | Moderate underlying ability with variable assessment scores |
-| **Total** | **50** | |
+| `very_low` | 0–<30% | substantial evidence of a current gap |
+| `developing` | 30–<50% | weak or emerging performance |
+| `progressing` | 50–<70% | partial performance; further evidence needed |
+| `ready` | 70–<80% | generally ready for the assessed material |
+| `strong` | 80%+ | strong current performance |
 
-The population should not be labeled simply as postsecondary. It should include primary, secondary, undergraduate, postgraduate, and adult learners with varied mathematics exposure. Higher education status is background information, not a guarantee of arithmetic mastery.
+The simulator first generates learner profiles and question-level baseline responses. It then derives the baseline band from the observed baseline score. That band influences later simulated response probabilities and learning-response assumptions. Thus, a learner can begin in a low band and later move into a higher band, or remain average, without being assigned a fixed persona in advance.
 
-### Late bloomer and retesting scenario
+The population should include primary, secondary, undergraduate, postgraduate, and adult learners with varied mathematics exposure. Higher education status is background information, not a guarantee of arithmetic mastery. Programming exposure can be retained as a covariate, but it must not determine arithmetic mastery.
+
+### Score-dependent retesting scenario
 
 A critical test case is:
 
@@ -359,7 +359,7 @@ Suggested action:              retake multiplication
 Multiplication retest:         16/20
 ```
 
-The strong division result is indirect evidence that multiplication may have improved, but it should not automatically overwrite the earlier result. The targeted retest supplies direct evidence and allows the network to update the multiplication estimate.
+The strong division result is indirect evidence that multiplication may have improved, but it should not automatically overwrite the earlier result. The score-band policy can recommend a targeted multiplication retest, and that retest supplies direct evidence for the next Bayesian update.
 
 ## 10. Readiness estimation
 

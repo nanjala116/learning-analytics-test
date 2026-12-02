@@ -14,6 +14,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Dict, Iterable, List, Tuple
 
+from synthetic_mvp import score_band
+
 PRIOR_ALPHA = 1.0
 PRIOR_BETA = 1.0
 
@@ -67,6 +69,7 @@ def sequential_posteriors(rows: List[Dict[str, str]]) -> List[Dict[str, object]]
             "concept": concept,
             "correct": correct,
             "total": total,
+            "score_band": score_band(correct, total),
             "prior_alpha": round(alpha, 6),
             "prior_beta": round(beta, 6),
             "prior_mean": round(prior_mean, 6),

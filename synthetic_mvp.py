@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Generate synthetic learners and event-indexed assessment evidence.
 
-The simulator is deliberately separate from inference. It writes observed CSVs
-without hidden mastery and a separate ground-truth CSV for evaluation only.
+Learners are not assigned archetypes. Their observed assessment scores determine
+score bands, and those bands influence later simulated performance. Hidden skill
+and mastery are written only to the evaluation file.
 """
 
 from __future__ import annotations
@@ -10,25 +11,16 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import math
 import random
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Iterable, List, Sequence, Tuple
 
 CONCEPTS = [
-    "counting_and_number_sense",
-    "place_value",
-    "number_types",
-    "addition",
-    "subtraction",
-    "multiplication",
-    "fractions",
-    "decimals",
-    "division",
-    "exponents",
-    "logarithms",
-    "operation_properties",
+    "counting_and_number_sense", "place_value", "number_types", "addition",
+    "subtraction", "multiplication", "fractions", "decimals", "division",
+    "exponents", "logarithms", "operation_properties",
 ]
 
 PREREQUISITES = {
@@ -45,75 +37,32 @@ PREREQUISITES = {
     "operation_properties": ["addition", "multiplication"],
 }
 
-# Baseline and final are comprehensive parallel forms. Formatives sum to 20.
 BASELINE_BLUEPRINT = {
-    "counting_and_number_sense": 4,
-    "place_value": 4,
-    "number_types": 4,
-    "addition": 4,
-    "subtraction": 4,
-    "multiplication": 5,
-    "fractions": 5,
-    "decimals": 4,
-    "division": 4,
-    "exponents": 3,
-    "logarithms": 1,
+    "counting_and_number_sense": 4, "place_value": 4, "number_types": 4,
+    "addition": 4, "subtraction": 4, "multiplication": 5, "fractions": 5,
+    "decimals": 4, "division": 4, "exponents": 3, "logarithms": 1,
     "operation_properties": 3,
 }
 FORMATIVE_BLUEPRINTS = {
-    "foundations": {
-        "counting_and_number_sense": 4,
-        "place_value": 4,
-        "number_types": 3,
-        "addition": 3,
-        "subtraction": 3,
-        "operation_properties": 3,
-    },
-    "operations": {
-        "addition": 3,
-        "subtraction": 3,
-        "multiplication": 4,
-        "division": 4,
-        "operation_properties": 3,
-        "number_types": 3,
-    },
-    "fractions_decimals": {
-        "fractions": 7,
-        "decimals": 6,
-        "division": 4,
-        "number_types": 3,
-    },
-    "powers_volume": {
-        "multiplication": 4,
-        "exponents": 6,
-        "division": 3,
-        "operation_properties": 3,
-        "fractions": 4,
-    },
+    "foundations": {"counting_and_number_sense": 4, "place_value": 4, "number_types": 3, "addition": 3, "subtraction": 3, "operation_properties": 3},
+    "operations": {"addition": 3, "subtraction": 3, "multiplication": 4, "division": 4, "operation_properties": 3, "number_types": 3},
+    "fractions_decimals": {"fractions": 7, "decimals": 6, "division": 4, "number_types": 3},
+    "powers_volume": {"multiplication": 4, "exponents": 6, "division": 3, "operation_properties": 3, "fractions": 4},
 }
 
-ARCHETYPE_COUNTS = {
-    "consistent_high_performer": 8,
-    "steady_average": 12,
-    "struggling_foundational": 10,
-    "late_bloomer": 8,
-    "uneven_transfer": 6,
-    "inconsistent_test_anxious": 6,
-}
-
-EDUCATION_STAGES = [
-    "primary",
-    "lower_secondary",
-    "upper_secondary",
-    "undergraduate",
-    "postgraduate",
-    "adult_continuing_education",
+SCORE_BANDS = [
+    ("very_low", 0.00, 0.30),
+    ("developing", 0.30, 0.50),
+    ("progressing", 0.50, 0.70),
+    ("ready", 0.70, 0.80),
+    ("strong", 0.80, 1.01),
 ]
+EDUCATION_STAGES = ["primary", "lower_secondary", "upper_secondary", "undergraduate", "postgraduate", "adult_continuing_education"]
+
 
 @dataclass(frozen=True)
 class Learner:
     learner_id: str
-    archetype: str
     age_band: str
     education_stage: str
     prior_math_exposure: str
@@ -121,8 +70,14 @@ class Learner:
     learning_goal: str
 
 
-def beta_mean(alpha: float, beta: float) -> float:
-    return alpha / (alpha + beta)
+def score_band(correct: int, total: int) -> str:
+    if total <= 0 or correct < 0 or correct > total:
+        raise ValueError("score must satisfy total > 0 and 0 <= correct <= total")
+    proportion = correct / total
+    for name, lower, upper in SCORE_BANDS:
+        if lower <= proportion < upper:
+            return name
+    return "strong"
 
 
 def bounded(value: float, low: float = 0.03, high: float = 0.97) -> float:
@@ -142,67 +97,51 @@ def sampled_probability(rng: random.Random, mean: float, concentration: float = 
 def make_learners(rng: random.Random, count: int) -> List[Learner]:
     if count != 50:
         raise ValueError("The MVP cohort is defined as exactly 50 learners")
-    archetypes = [name for name, n in ARCHETYPE_COUNTS.items() for _ in range(n)]
-    rng.shuffle(archetypes)
     learners = []
-    for index, archetype in enumerate(archetypes, start=1):
-        if archetype in {"consistent_high_performer", "late_bloomer"}:
-            exposure = rng.choice(["ordinary", "strong", "uneven"])
-        elif archetype == "struggling_foundational":
-            exposure = rng.choice(["limited", "uneven", "ordinary"])
-        else:
-            exposure = rng.choice(["limited", "ordinary", "strong", "uneven"])
-        if archetype == "uneven_transfer":
-            programming = rng.choice(["introductory", "substantial", "mixed"])
-        else:
-            programming = rng.choice(["none", "informal", "introductory", "substantial", "mixed"])
-        learners.append(
-            Learner(
-                learner_id=f"L{index:03d}",
-                archetype=archetype,
-                age_band=rng.choice(["7-9", "10-12", "13-15", "16-18", "19-25", "26+"]),
-                education_stage=rng.choice(EDUCATION_STAGES),
-                prior_math_exposure=exposure,
-                programming_exposure=programming,
-                learning_goal=rng.choice(["arithmetic_foundations", "fractions", "division", "volume_applications"]),
-            )
-        )
+    for index in range(1, count + 1):
+        learners.append(Learner(
+            learner_id=f"L{index:03d}",
+            age_band=rng.choice(["7-9", "10-12", "13-15", "16-18", "19-25", "26+"]),
+            education_stage=rng.choice(EDUCATION_STAGES),
+            prior_math_exposure=rng.choice(["limited", "ordinary", "strong", "uneven"]),
+            programming_exposure=rng.choice(["none", "informal", "introductory", "substantial", "mixed"]),
+            learning_goal=rng.choice(["arithmetic_foundations", "fractions", "division", "volume_applications"]),
+        ))
     return learners
 
 
-def archetype_mean(archetype: str, block: str, concept: str, rng: random.Random) -> float:
-    """Return the expected question-correct probability for a learner/block."""
-    base = {
-        "consistent_high_performer": {"baseline": .84, "formative": .88, "retest": .91, "final": .90},
-        "steady_average": {"baseline": .56, "formative": .63, "retest": .70, "final": .72},
-        "struggling_foundational": {"baseline": .34, "formative": .41, "retest": .50, "final": .55},
-        "late_bloomer": {"baseline": .36, "formative": .43, "retest": .76, "final": .82},
-        "uneven_transfer": {"baseline": .64, "formative": .68, "retest": .72, "final": .73},
-        "inconsistent_test_anxious": {"baseline": .62, "formative": .62, "retest": .68, "final": .70},
-    }[archetype][block]
-    foundational = {"counting_and_number_sense", "place_value", "number_types", "addition", "subtraction"}
+def profile_skill_mean(learner: Learner, rng: random.Random) -> float:
+    exposure_adjustment = {"limited": -.12, "ordinary": 0.0, "strong": .12, "uneven": rng.uniform(-.10, .10)}[learner.prior_math_exposure]
+    education_adjustment = {"primary": -.05, "lower_secondary": 0.0, "upper_secondary": .04, "undergraduate": .03, "postgraduate": .03, "adult_continuing_education": .01}[learner.education_stage]
+    return bounded(.52 + exposure_adjustment + education_adjustment + rng.uniform(-.14, .14))
+
+
+def concept_mean(base_skill: float, concept: str, block: str, score_band_at_baseline: str | None, learning_response: float) -> float:
     advanced = {"fractions", "decimals", "division", "exponents", "logarithms", "operation_properties"}
-    if archetype == "struggling_foundational" and concept in foundational:
-        base -= .10
-    if archetype == "struggling_foundational" and concept in advanced:
-        base -= .05
-    if archetype == "consistent_high_performer" and concept in {"fractions", "division", "exponents"}:
-        base -= .04
-    if archetype == "late_bloomer" and block in {"baseline", "formative"} and concept in {"multiplication", "division", "fractions"}:
-        base -= .10
-    if archetype == "uneven_transfer":
-        # The question-category adjustment is applied when rows are generated.
-        if concept in {"fractions", "division", "exponents"}:
-            base -= .04
-    if archetype == "inconsistent_test_anxious":
-        base += rng.uniform(-.16, .12)
-    return bounded(base)
-
-
-def hidden_mastery(archetype: str, concept: str, block: str) -> bool:
-    mean = archetype_mean(archetype, block, concept, random.Random(0))
-    # Ground truth is a deliberately coarse simulated state, not an input feature.
-    return mean >= .60
+    foundational = {"counting_and_number_sense", "place_value", "number_types", "addition", "subtraction"}
+    value = base_skill
+    if concept in advanced:
+        value -= .04
+    if concept in {"fractions", "division", "exponents"}:
+        value -= .03
+    if block == "baseline":
+        return bounded(value)
+    if block == "formative":
+        value += .04 + learning_response
+    elif block == "retest":
+        value += .08 + learning_response
+    elif block == "final":
+        value += .06 + learning_response
+    if score_band_at_baseline == "very_low":
+        value += .02
+    elif score_band_at_baseline == "developing":
+        value += .05
+    elif score_band_at_baseline == "progressing":
+        value += .04
+    elif score_band_at_baseline == "ready":
+        value += .02
+    # A band-dependent learning response permits improvement without naming a type.
+    return bounded(value)
 
 
 def question_category(concept: str, index: int, rng: random.Random) -> str:
@@ -231,93 +170,60 @@ def generate(count: int, seed: int) -> Tuple[List[Dict[str, object]], List[Dict[
     rating_choices = ["unfamiliar", "vaguely_familiar", "familiar", "confident", "not_sure"]
     for learner in learners:
         for concept in CONCEPTS:
-            rating = rng.choice(rating_choices)
-            familiarity_rows.append({
-                "learner_id": learner.learner_id,
-                "concept": concept,
-                "self_reported_familiarity": rating,
-            })
+            familiarity_rows.append({"learner_id": learner.learner_id, "concept": concept, "self_reported_familiarity": rng.choice(rating_choices)})
+
     observed_rows: List[Dict[str, object]] = []
     truth_rows: List[Dict[str, object]] = []
+    baseline_scores: Dict[str, List[int]] = defaultdict(lambda: [0, 0])
+    latent_skill: Dict[str, float] = {learner.learner_id: profile_skill_mean(learner, rng) for learner in learners}
+    learning_response: Dict[str, float] = {learner.learner_id: rng.uniform(-.03, .16) for learner in learners}
+    baseline_band: Dict[str, str] = {}
     question_counter = 1
+
+    def emit_block(learner: Learner, block_name: str, block_type: str, blueprint: Dict[str, int], attempt_number: int, prior_attempts: Dict[str, str]) -> None:
+        nonlocal question_counter
+        learner_id = learner.learner_id
+        for concept, n_questions in blueprint.items():
+            mean = concept_mean(latent_skill[learner_id], concept, block_type, baseline_band.get(learner_id), learning_response[learner_id])
+            assessment_id = f"{learner_id}_{block_name}"
+            for local_index in range(1, n_questions + 1):
+                category = question_category(concept, local_index, rng)
+                category_mean = bounded(mean - .16) if category in {"transfer", "word_problem", "volume_application"} and learner.prior_math_exposure == "uneven" else mean
+                correct = int(rng.random() < sampled_probability(rng, category_mean, 28.0))
+                observed_rows.append({
+                    "learner_id": learner_id, "assessment_id": assessment_id, "assessment_block": block_name,
+                    "assessment_type": block_type, "concept": concept, "question_id": f"Q{question_counter:05d}",
+                    "question_category": category, "difficulty": rng.choice(["introductory", "standard", "challenging"]),
+                    "correct": correct, "attempt_number": attempt_number, "prior_attempt_id": prior_attempts.get(concept, ""),
+                    "resource_activity": int(block_type in {"formative", "retest"} and rng.random() < .65),
+                })
+                if block_name == "baseline":
+                    baseline_scores[learner_id][0] += correct
+                    baseline_scores[learner_id][1] += 1
+                question_counter += 1
+        if block_name == "baseline":
+            correct, total = baseline_scores[learner_id]
+            baseline_band[learner_id] = score_band(correct, total)
+
     for learner in learners:
         prior_attempts: Dict[str, str] = {}
-        blocks = [("baseline", "baseline", BASELINE_BLUEPRINT)]
-        for position, (name, blueprint) in enumerate(FORMATIVE_BLUEPRINTS.items(), start=1):
-            blocks.append((f"formative_{position}", "formative", blueprint))
-        # A targeted retest is included for every learner, but its target is selected
-        # from the learner's observed baseline/formative evidence below.
-        blocks.append(("final", "final", BASELINE_BLUEPRINT))
-        for block_name, block_type, blueprint in blocks:
-            assessment_id = f"{learner.learner_id}_{block_name}"
-            attempt_number = 1
-            for concept, n_questions in blueprint.items():
-                mean = archetype_mean(learner.archetype, block_type, concept, rng)
-                for local_index in range(1, n_questions + 1):
-                    category = question_category(concept, local_index, rng)
-                    category_mean = mean
-                    if learner.archetype == "uneven_transfer" and category in {"transfer", "word_problem", "volume_application"}:
-                        category_mean = bounded(mean - .18)
-                    p = sampled_probability(rng, category_mean, concentration=28.0)
-                    correct = int(rng.random() < p)
-                    observed_rows.append({
-                        "learner_id": learner.learner_id,
-                        "assessment_id": assessment_id,
-                        "assessment_block": block_name,
-                        "assessment_type": block_type,
-                        "concept": concept,
-                        "question_id": f"Q{question_counter:05d}",
-                        "question_category": category,
-                        "difficulty": rng.choice(["introductory", "standard", "challenging"]),
-                        "correct": correct,
-                        "attempt_number": attempt_number,
-                        "prior_attempt_id": prior_attempts.get(concept, ""),
-                        "resource_activity": int(block_type in {"formative", "retest"} and rng.random() < .65),
-                    })
-                    question_counter += 1
-                prior_attempts[concept] = assessment_id
-            # Truth is kept separately and is indexed by block/concept, not exposed.
+        emit_block(learner, "baseline", "baseline", BASELINE_BLUEPRINT, 1, prior_attempts)
+        for position, (_, blueprint) in enumerate(FORMATIVE_BLUEPRINTS.items(), start=1):
+            emit_block(learner, f"formative_{position}", "formative", blueprint, 1, prior_attempts)
             for concept in blueprint:
-                truth_rows.append({
-                    "learner_id": learner.learner_id,
-                    "assessment_block": block_name,
-                    "concept": concept,
-                    "hidden_mastery": int(hidden_mastery(learner.archetype, concept, block_type)),
-                    "archetype_for_evaluation_only": learner.archetype,
-                })
-        # Add a targeted retest after the formative sequence. It is intentionally
-        # based on a prerequisite/advanced pair and gives the retest recommendation
-        # layer a direct evidence block to consume.
-        target = "multiplication" if learner.archetype == "late_bloomer" else rng.choice(["addition", "multiplication", "fractions", "division"])
-        block_name, block_type, blueprint = "targeted_retest", "retest", {target: 20}
-        assessment_id = f"{learner.learner_id}_{block_name}"
-        prior_id = prior_attempts.get(target, "")
-        mean = archetype_mean(learner.archetype, block_type, target, rng)
-        for local_index in range(1, 21):
-            category = question_category(target, local_index, rng)
-            p = sampled_probability(rng, mean, concentration=24.0)
-            observed_rows.append({
-                "learner_id": learner.learner_id,
-                "assessment_id": assessment_id,
-                "assessment_block": block_name,
-                "assessment_type": block_type,
-                "concept": target,
-                "question_id": f"Q{question_counter:05d}",
-                "question_category": category,
-                "difficulty": rng.choice(["introductory", "standard", "challenging"]),
-                "correct": int(rng.random() < p),
-                "attempt_number": 2,
-                "prior_attempt_id": prior_id,
-                "resource_activity": 1,
+                prior_attempts[concept] = f"{learner.learner_id}_formative_{position}"
+        target = "multiplication" if baseline_band[learner.learner_id] in {"very_low", "developing"} else rng.choice(["addition", "multiplication", "fractions", "division"])
+        emit_block(learner, "targeted_retest", "retest", {target: 20}, 2, prior_attempts)
+        prior_attempts[target] = f"{learner.learner_id}_targeted_retest"
+        emit_block(learner, "final", "final", BASELINE_BLUEPRINT, 1, prior_attempts)
+
+        for block_name, block_type in [("baseline", "baseline"), ("formative_1", "formative"), ("formative_2", "formative"), ("formative_3", "formative"), ("formative_4", "formative"), ("targeted_retest", "retest"), ("final", "final")]:
+            truth_rows.append({
+                "learner_id": learner.learner_id, "assessment_block": block_name,
+                "latent_skill_for_evaluation_only": round(latent_skill[learner.learner_id], 6),
+                "hidden_mastery_threshold": 0.60,
+                "hidden_mastery_concepts": ";".join(c for c in CONCEPTS if concept_mean(latent_skill[learner.learner_id], c, block_type, baseline_band.get(learner.learner_id), learning_response[learner.learner_id]) >= 0.60),
             })
-            question_counter += 1
-        truth_rows.append({
-            "learner_id": learner.learner_id,
-            "assessment_block": block_name,
-            "concept": target,
-            "hidden_mastery": int(hidden_mastery(learner.archetype, target, block_type)),
-            "archetype_for_evaluation_only": learner.archetype,
-        })
     return learner_rows, familiarity_rows, observed_rows, truth_rows
 
 
@@ -333,16 +239,22 @@ def main() -> None:
     write_csv(output / "familiarity.csv", familiarity, list(familiarity[0]))
     write_csv(output / "assessments_observed.csv", observations, list(observations[0]))
     write_csv(output / "ground_truth_evaluation_only.csv", truth, list(truth[0]))
+    baseline_totals: Dict[str, List[int]] = defaultdict(lambda: [0, 0])
+    for row in observations:
+        if row["assessment_block"] == "baseline":
+            baseline_totals[str(row["learner_id"])][0] += int(row["correct"])
+            baseline_totals[str(row["learner_id"])][1] += 1
+    band_counts = Counter(score_band(c, t) for c, t in baseline_totals.values())
     metadata = {
-        "seed": args.seed,
-        "learner_count": args.learners,
-        "question_count": len(observations),
+        "seed": args.seed, "learner_count": args.learners, "question_count": len(observations),
         "note": "ground_truth_evaluation_only.csv must not be supplied to inference",
         "assessment_sizes": {"baseline": 45, "formative": 20, "targeted_retest": 20, "final": 45},
-        "archetype_counts": ARCHETYPE_COUNTS,
+        "score_band_definition": {name: f"{lower:.0%} to below {upper:.0%}" for name, lower, upper in SCORE_BANDS},
+        "baseline_score_band_counts": dict(sorted(band_counts.items())),
     }
     (output / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     print(f"Generated {len(learners)} learners and {len(observations)} observed question rows in {output}")
+    print(f"Baseline score bands: {dict(sorted(band_counts.items()))}")
 
 
 if __name__ == "__main__":

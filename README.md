@@ -31,7 +31,8 @@ The prototype now includes prerequisite-aware path generation, synthetic data, a
 
 The pre-coding design is recorded in [`docs/pre-coding-report.md`](docs/pre-coding-report.md). The first Python implementation slice preserves the Prolog concept layer and adds a reproducible event-indexed synthetic cohort:
 
-- exactly 50 learners across six archetypes;
+- exactly 50 learners with varied observable backgrounds; no archetype label is supplied to inference;
+- score bands derived from observed baseline and later assessment scores;
 - concept-specific familiarity records;
 - 45-question comprehensive baseline and final parallel forms;
 - 20-question formative assessments and targeted retests;
@@ -70,6 +71,10 @@ posterior_mean = (alpha + correct) / (alpha + beta + total)
 It starts each learner/concept with `alpha=1`, `beta=1` and carries the resulting posterior parameters into the next evidence block. This is deliberately transparent and should be treated as a Beta-Bernoulli evidence baseline. It is not yet the final latent mastery network with learned response parameters, logistic assessment features, or a full hierarchical prior.
 
 `ground_truth_evaluation_only.csv` contains simulator labels and must not be provided to inference. It exists only to evaluate recovery of synthetic states. `learners.csv`, `familiarity.csv`, and `assessments_observed.csv` represent the observable inputs.
+
+### Score bands
+
+Learners are not assigned fixed personas. The simulator derives a band from each observed score: `very_low` (0–<30%), `developing` (30–<50%), `progressing` (50–<70%), `ready` (70–<80%), or `strong` (80%+). The baseline band influences the simulated learning response and later score probabilities, while the band itself is calculated from observed performance rather than provided as a learner feature.
 
 ## Generate synthetic learner and quiz data
 

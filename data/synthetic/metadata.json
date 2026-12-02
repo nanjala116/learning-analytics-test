@@ -9,12 +9,18 @@
     "targeted_retest": 20,
     "final": 45
   },
-  "archetype_counts": {
-    "consistent_high_performer": 8,
-    "steady_average": 12,
-    "struggling_foundational": 10,
-    "late_bloomer": 8,
-    "uneven_transfer": 6,
-    "inconsistent_test_anxious": 6
+  "score_band_definition": {
+    "very_low": "0% to below 30%",
+    "developing": "30% to below 50%",
+    "progressing": "50% to below 70%",
+    "ready": "70% to below 80%",
+    "strong": "80% to below 101%"
+  },
+  "baseline_score_band_counts": {
+    "developing": 27,
+    "progressing": 14,
+    "ready": 4,
+    "strong": 1,
+    "very_low": 4
   }
 }
