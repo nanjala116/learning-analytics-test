@@ -157,7 +157,7 @@ def question_category(concept: str, index: int, rng: random.Random) -> str:
 def write_csv(path: Path, rows: Iterable[Dict[str, object]], fieldnames: Sequence[str]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -188,12 +188,15 @@ def generate(count: int, seed: int) -> Tuple[List[Dict[str, object]], List[Dict[
             assessment_id = f"{learner_id}_{block_name}"
             for local_index in range(1, n_questions + 1):
                 category = question_category(concept, local_index, rng)
+                difficulty = rng.choice(["introductory", "standard", "challenging"])
+                difficulty_adjustment = {"introductory": .08, "standard": 0.0, "challenging": -.10}[difficulty]
                 category_mean = bounded(mean - .16) if category in {"transfer", "word_problem", "volume_application"} and learner.prior_math_exposure == "uneven" else mean
+                category_mean = bounded(category_mean + difficulty_adjustment)
                 correct = int(rng.random() < sampled_probability(rng, category_mean, 28.0))
                 observed_rows.append({
                     "learner_id": learner_id, "assessment_id": assessment_id, "assessment_block": block_name,
                     "assessment_type": block_type, "concept": concept, "question_id": f"Q{question_counter:05d}",
-                    "question_category": category, "difficulty": rng.choice(["introductory", "standard", "challenging"]),
+                    "question_category": category, "difficulty": difficulty,
                     "correct": correct, "attempt_number": attempt_number, "prior_attempt_id": prior_attempts.get(concept, ""),
                     "resource_activity": int(block_type in {"formative", "retest"} and rng.random() < .65),
                 })
@@ -204,6 +207,13 @@ def generate(count: int, seed: int) -> Tuple[List[Dict[str, object]], List[Dict[
         if block_name == "baseline":
             correct, total = baseline_scores[learner_id]
             baseline_band[learner_id] = score_band(correct, total)
+            learning_response[learner_id] += {
+                "very_low": .02,
+                "developing": .04,
+                "progressing": .06,
+                "ready": .04,
+                "strong": .02,
+            }[baseline_band[learner_id]]
 
     for learner in learners:
         prior_attempts: Dict[str, str] = {}

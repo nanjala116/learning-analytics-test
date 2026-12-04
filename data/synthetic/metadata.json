@@ -17,10 +17,10 @@
     "strong": "80% to below 101%"
   },
   "baseline_score_band_counts": {
-    "developing": 27,
-    "progressing": 14,
+    "developing": 22,
+    "progressing": 17,
     "ready": 4,
-    "strong": 1,
-    "very_low": 4
+    "strong": 2,
+    "very_low": 5
   }
 }

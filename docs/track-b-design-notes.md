@@ -1,0 +1,56 @@
+# Track B implementation notes
+
+The repository now contains two explicitly separated experiments.
+
+## Track A: Beta evidence baseline
+
+`bayesian_mvp.py` starts every learner/concept pair with `Beta(1,1)` and updates the observed correct-response rate. Its output is a response-probability evidence benchmark. It should not be interpreted as a posterior probability of latent mastery.
+
+## Track B: latent-mastery model
+
+`mastery_bn.py` estimates a latent mastery probability using:
+
+\[
+K_{i,c}\in\{0,1\}
+\]
+
+for learner `i` and concept `c`, with a mastery-conditioned assessment likelihood:
+
+\[
+P(Y=1\mid K=1)=0.80,
+\qquad
+P(Y=1\mid K=0)=0.45.
+\]
+
+For an observed score of `x` correct out of `n`, the likelihood ratio is tempered by `lambda=0.25` before updating the prior odds. This prevents a single small assessment from overwhelming the prior.
+
+The starting prior is selected in this order:
+
+1. concept-specific familiarity, where `unfamiliar`, `vaguely_familiar`, `familiar`, and `confident` map to 0.15, 0.35, 0.60, and 0.80;
+2. configured education prior, where available;
+3. prerequisite-informed prior using an independence approximation;
+4. neutral root prior 0.50 when no other information is available.
+
+Later evidence blocks use the previous concept posterior as the next prior. Earlier attempts remain in the output history; they are not deleted when a retest occurs.
+
+## Action policy
+
+The score band is derived from the observed score and produces available options:
+
+- `strong` (80%+): continue or optional extension;
+- `ready` (70–<80%): practice, view summary, or retake;
+- `progressing` (50–<70%): practice, view summary, or retake;
+- `developing` (30–<50%): view summary or review course;
+- `very_low` (<30%): review course or view summary.
+
+These are options, not forced actions. A future learner-interaction table should record the selected action separately from the options offered.
+
+## Retest timing and graph traversal
+
+Retest recommendations are generated at the evidence block where they first become justified. The model traverses all graph ancestors instead of using hard-coded prerequisite pairs. For example, a strong division posterior can expose a weak multiplication, fractions, or decimals ancestor.
+
+## Synthetic-data corrections
+
+Question difficulty now affects simulated correctness: introductory, standard, and challenging questions shift the response probability. Baseline score bands also affect the later learning-response parameter, so the causal link is present in the simulator rather than only being descriptive metadata.
+
+These synthetic relationships remain assumptions for testing. They are not empirical estimates and must be recalibrated with real assessment data.

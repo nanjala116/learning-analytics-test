@@ -72,6 +72,26 @@ It starts each learner/concept with `alpha=1`, `beta=1` and carries the resultin
 
 `ground_truth_evaluation_only.csv` contains simulator labels and must not be provided to inference. It exists only to evaluate recovery of synthetic states. `learners.csv`, `familiarity.csv`, and `assessments_observed.csv` represent the observable inputs.
 
+## Track B: latent-mastery Bayesian network
+
+`mastery_bn.py` is the separate Track B model. Unlike `bayesian_mvp.py`, it estimates `posterior_mastery` using:
+
+- concept-specific familiarity and education priors;
+- prerequisite-informed priors through the course graph;
+- `P(correct | mastered)=0.80` and `P(correct | not mastered)=0.45`;
+- fractional evidence weight `lambda=0.25`;
+- event-indexed posterior carry-forward;
+- graph-traversed ancestor retest recommendations;
+- explicit action options for each score band.
+
+Run it with:
+
+```bash
+python3 mastery_bn.py --data-dir data/synthetic
+```
+
+It writes `mastery_bn_posteriors.csv` and `mastery_bn_retest_recommendations.csv`. The original Beta updater remains available as a clearly labeled response-probability benchmark.
+
 ### Score bands
 
 Learners are not assigned fixed personas. The simulator derives a band from each observed score: `very_low` (0–<30%), `developing` (30–<50%), `progressing` (50–<70%), `ready` (70–<80%), or `strong` (80%+). The baseline band influences the simulated learning response and later score probabilities, while the band itself is calculated from observed performance rather than provided as a learner feature.
