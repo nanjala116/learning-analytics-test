@@ -92,6 +92,16 @@ python3 mastery_bn.py --data-dir data/synthetic
 
 It writes `mastery_bn_posteriors.csv` and `mastery_bn_retest_recommendations.csv`. The original Beta updater remains available as a clearly labeled response-probability benchmark.
 
+### Compare Track B prior choices
+
+Run the reproducible learner-held-out prior experiment with:
+
+```bash
+python3 track_b_prior_experiments.py --data-dir data/synthetic
+```
+
+This writes `track_b_prior_ablation.csv`, comparing neutral, familiarity-only, education-only, and combined/prerequisite-informed priors. It also evaluates compressed and expanded familiarity mappings, reports prior-only versus post-baseline Brier/log-loss/accuracy and calibration-bin results, and checks observed response rates against the conditional Beta-prior means. The synthetic hidden mastery labels are used only for evaluation.
+
 ### Score bands
 
 Learners are not assigned fixed personas. The simulator derives a band from each observed score: `very_low` (0–<30%), `developing` (30–<50%), `progressing` (50–<70%), `ready` (70–<80%), or `strong` (80%+). The baseline band influences the simulated learning response and later score probabilities, while the band itself is calculated from observed performance rather than provided as a learner feature.
@@ -165,7 +175,7 @@ This classifies division as mastered and multiplication as weak, recommends a mu
 
 Question-to-concept links are stored as `question_concept(QuestionId,Concept)`. The current file includes one illustrative item per concept; replace these with the actual question bank. For a question that intentionally measures more than one concept, add more than one mapping fact. Responses are recorded per assessment attempt as `assessment_attempt(AttemptId,Sequence,[response(QuestionId,correct|incorrect),...])`. `current_concept_scores/2` maps the answers through the question catalog and selects the highest-sequence attempt that contains evidence for each concept. Earlier attempts remain available as history and are not summed into the current score. A separate final cumulative assessment should be represented as its own assessment type when implemented; it should not overwrite concept-test results.
 
-The survey term is `survey(AgeYears,EducationLevel,PriorMathExposure,[rating(Concept,LikertResponse),...],LearningGoal)`. Responses use `unfamiliar`, `vaguely_familiar`, `familiar`, `confident`, or `not_sure`. Familiarity maps to provisional starting priors 0.15, 0.35, 0.60, and 0.80 respectively; `not_sure` contributes no familiarity prior. Where configured, education priors include addition 0.20 for `grade_1_entry` and 0.90 for `elementary`. If both an education prior and a familiarity prior exist for the same concept, the prototype takes their simple average; if only one exists, it uses that value. These are assumptions to test, not validated population estimates. Age, prior math exposure, and learning goal are recorded but do not yet affect the priors.
+The survey term is `survey(AgeYears,EducationLevel,PriorMathExposure,[rating(Concept,LikertResponse),...],LearningGoal)`. Responses use `unfamiliar`, `vaguely_familiar`, `familiar`, `confident`, or `not_sure`. Familiarity maps to provisional starting priors 0.15, 0.35, 0.60, and 0.80 respectively; `not_sure` contributes no familiarity prior. Where configured, education priors use the generated stage labels `primary`, `lower_secondary`, `upper_secondary`, `undergraduate`, `postgraduate`, and `adult_continuing_education`. Familiarity takes precedence over education when both are available; education is used when familiarity is `not_sure` or missing, followed by prerequisite and neutral-root fallbacks. These are assumptions to test, not validated population estimates. Age, prior math exposure, and learning goal are recorded but do not yet affect the priors.
 
 ## Test evidence and posterior examples
 

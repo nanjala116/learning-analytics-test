@@ -33,8 +33,13 @@ FAMILIARITY_PRIORS = {
     "confident": 0.80,
 }
 EDUCATION_PRIORS = {
-    ("elementary", "addition"): 0.90,
-    ("grade_1_entry", "addition"): 0.20,
+    # These keys match synthetic_mvp.EDUCATION_STAGES exactly.
+    ("primary", "addition"): 0.65,
+    ("lower_secondary", "addition"): 0.75,
+    ("upper_secondary", "addition"): 0.82,
+    ("undergraduate", "addition"): 0.88,
+    ("postgraduate", "addition"): 0.90,
+    ("adult_continuing_education", "addition"): 0.78,
 }
 BLOCK_ORDER = {
     "baseline": 0,
@@ -58,23 +63,14 @@ def read_csv(path: Path) -> List[Dict[str, str]]:
         return list(csv.DictReader(handle))
 
 
-def combine_optional_priors(*values: float | None) -> float | None:
-    present = [value for value in values if value is not None]
-    return sum(present) / len(present) if present else None
-
-
 def profile_concept_prior(learner: Mapping[str, str], familiarity: Mapping[str, str], concept: str) -> Tuple[float | None, str]:
     familiarity_prior = FAMILIARITY_PRIORS.get(familiarity.get(concept, ""))
     education_prior = EDUCATION_PRIORS.get((learner.get("education_stage", ""), concept))
-    combined = combine_optional_priors(familiarity_prior, education_prior)
-    if combined is None:
-        return None, "none"
-    sources = []
     if familiarity_prior is not None:
-        sources.append("concept_familiarity")
+        return familiarity_prior, "concept_familiarity"
     if education_prior is not None:
-        sources.append("education_history")
-    return combined, "+".join(sources)
+        return education_prior, "education_history"
+    return None, "none"
 
 
 def prerequisite_prior(concept: str, previous: Mapping[str, float]) -> Tuple[float, str]:
@@ -222,9 +218,36 @@ def sequential_mastery_posteriors(
                     "prior_source": source,
                     "mastered_response_prior_mean": round(MASTERED_RESPONSE_BETA[0] / sum(MASTERED_RESPONSE_BETA), 6),
                     "not_mastered_response_prior_mean": round(NOT_MASTERED_RESPONSE_BETA[0] / sum(NOT_MASTERED_RESPONSE_BETA), 6),
+                    "prerequisite_gap_flag": False,
+                    "prerequisite_gap_evidence": "",
                 })
             previous.update(current)
+    annotate_prerequisite_gap_actions(output)
     return output
+
+
+def annotate_prerequisite_gap_actions(posteriors: List[Dict[str, object]]) -> None:
+    """Add actionable flags to weak prerequisites exposed by strong concepts."""
+    by_stage: Dict[Tuple[str, str], Dict[str, Dict[str, object]]] = defaultdict(dict)
+    for row in posteriors:
+        by_stage[(str(row["learner_id"]), str(row["assessment_block"]))][str(row["concept"])] = row
+    for stage in by_stage.values():
+        for advanced, advanced_row in stage.items():
+            if float(advanced_row["posterior_mastery"]) < 0.80:
+                continue
+            for prerequisite in ancestors(advanced):
+                weak = stage.get(prerequisite)
+                if weak is None or float(weak["posterior_mastery"]) >= 0.50:
+                    continue
+                actions = str(weak["available_actions"]).split(";")
+                if "retake_test" not in actions:
+                    actions.append("retake_test")
+                weak["available_actions"] = ";".join(dict.fromkeys(actions))
+                weak["prerequisite_gap_flag"] = True
+                evidence = [item for item in str(weak["prerequisite_gap_evidence"]).split(";") if item]
+                if advanced not in evidence:
+                    evidence.append(advanced)
+                weak["prerequisite_gap_evidence"] = ";".join(evidence)
 
 
 def recommend_retests_from_graph(posteriors: List[Mapping[str, object]]) -> List[Dict[str, object]]:
