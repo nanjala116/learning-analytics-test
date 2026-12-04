@@ -26,14 +26,14 @@ class MasteryBayesianNetworkTests(unittest.TestCase):
     def test_profile_familiarity_prior_is_concept_specific(self):
         learner = {"education_stage": "undergraduate"}
         prior, source = profile_concept_prior(learner, {"addition": "confident", "division": "unfamiliar"}, "addition")
-        self.assertEqual(prior, 0.80)
-        self.assertEqual(source, "concept_familiarity")
+        self.assertAlmostEqual(prior, 0.84)
+        self.assertEqual(source, "concept_familiarity+education_history")
 
-    def test_familiarity_takes_precedence_over_education(self):
+    def test_familiarity_and_education_are_combined_when_both_apply(self):
         learner = {"education_stage": "primary"}
         prior, source = profile_concept_prior(learner, {"addition": "unfamiliar"}, "addition")
-        self.assertEqual(prior, 0.15)
-        self.assertEqual(source, "concept_familiarity")
+        self.assertEqual(prior, 0.40)
+        self.assertEqual(source, "concept_familiarity+education_history")
 
     def test_education_prior_uses_generated_stage_labels(self):
         learner = {"education_stage": "primary"}
@@ -70,7 +70,7 @@ class MasteryBayesianNetworkTests(unittest.TestCase):
 
     def test_retest_recommendation_is_emitted_at_trigger_block(self):
         rows = [
-            {"learner_id": "L001", "assessment_block": "formative_2", "concept": "multiplication", "posterior_mastery": 0.40},
+            {"learner_id": "L001", "assessment_block": "formative_1", "concept": "multiplication", "posterior_mastery": 0.40},
             {"learner_id": "L001", "assessment_block": "formative_2", "concept": "division", "posterior_mastery": 0.85},
         ]
         recommendations = recommend_retests_from_graph(rows)
@@ -80,8 +80,8 @@ class MasteryBayesianNetworkTests(unittest.TestCase):
 
     def test_prerequisite_gap_adds_retest_action_to_weak_row(self):
         rows = [
-            {"learner_id": "L001", "assessment_block": "formative_2", "concept": "multiplication", "correct": "0"},
-            {"learner_id": "L001", "assessment_block": "formative_2", "concept": "multiplication", "correct": "0"},
+            {"learner_id": "L001", "assessment_block": "formative_1", "concept": "multiplication", "correct": "0"},
+            {"learner_id": "L001", "assessment_block": "formative_1", "concept": "multiplication", "correct": "0"},
             {"learner_id": "L001", "assessment_block": "formative_2", "concept": "division", "correct": "1"},
             {"learner_id": "L001", "assessment_block": "formative_2", "concept": "division", "correct": "1"},
             {"learner_id": "L001", "assessment_block": "formative_2", "concept": "division", "correct": "1"},

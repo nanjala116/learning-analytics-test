@@ -24,14 +24,15 @@ for learner `i` and concept `c`, with a mastery-conditioned assessment likelihoo
 
 The prior means are 0.80 and 0.45 respectively. For an observed score of `x` correct out of `n`, Track B computes the Beta-binomial marginal likelihood under each latent state and applies Bayes' rule to `P(K=1)`.
 
-The starting prior is selected in this order; the first applicable source wins:
+The starting prior is selected as follows:
 
-1. concept-specific familiarity, where `unfamiliar`, `vaguely_familiar`, `familiar`, and `confident` map to 0.15, 0.35, 0.60, and 0.80;
-2. configured education prior, where available;
-3. prerequisite-informed prior using an independence approximation;
-4. neutral root prior 0.50 when no other information is available.
+1. concept-specific familiarity and education are averaged when both are available;
+2. otherwise familiarity is used, where `unfamiliar`, `vaguely_familiar`, `familiar`, and `confident` map to 0.15, 0.35, 0.60, and 0.80;
+3. otherwise the configured education prior is used;
+4. prerequisite-informed prior using an independence approximation;
+5. neutral root prior 0.50 when no other information is available.
 
-Familiarity therefore does not get averaged with education history. This keeps the source of each prior auditable and makes the ablation experiment interpretable. Education keys match the generated cohort labels: `primary`, `lower_secondary`, `upper_secondary`, `undergraduate`, `postgraduate`, and `adult_continuing_education`.
+This keeps the source of each prior auditable and makes the ablation experiment interpretable. Education keys match the generated cohort labels: `primary`, `lower_secondary`, `upper_secondary`, `undergraduate`, `postgraduate`, and `adult_continuing_education`.
 
 Later evidence blocks use the previous concept posterior as the next prior. Earlier attempts remain in the output history; they are not deleted when a retest occurs.
 
@@ -53,13 +54,13 @@ When a strong advanced concept exposes a weak prerequisite, the prerequisite row
 
 ## Retest timing and graph traversal
 
-Retest recommendations are generated at the evidence block where they first become justified. The model traverses all graph ancestors instead of using hard-coded prerequisite pairs. For example, a strong division posterior can expose a weak multiplication, fractions, or decimals ancestor.
+Retest recommendations are generated at the evidence block where they first become justified. A current strong advanced result is compared with the latest earlier result for each graph ancestor; same-block prerequisite evidence is not treated as earlier evidence. Each learner/prerequisite pair is flagged at most once. The model traverses all graph ancestors instead of using hard-coded prerequisite pairs. For example, a strong division posterior can expose a weak multiplication, fractions, or decimals ancestor.
 
 ## Synthetic-data corrections
 
 Question difficulty now affects simulated correctness: introductory, standard, and challenging questions shift the response probability. Baseline score bands also affect the later learning-response parameter, so the causal link is present in the simulator rather than only being descriptive metadata.
 
-These synthetic relationships remain assumptions for testing. They are not empirical estimates and must be recalibrated with real assessment data.
+Baseline latent mastery is generated from learner skill and prerequisite context. Familiarity is then sampled conditionally on that hidden baseline state with noise and `not_sure`, and baseline responses are generated from the state-conditioned response assumptions with additional skill/difficulty variation. These synthetic relationships remain assumptions for testing. They are not empirical estimates and must be recalibrated with real assessment data.
 
 ## Prior-ablation experiment
 
@@ -69,4 +70,4 @@ Run the learner-held-out comparison with:
 python3 track_b_prior_experiments.py --data-dir data/synthetic
 ```
 
-The output compares neutral, familiarity-only, education-only, and combined/prerequisite-informed priors. It also includes compressed and expanded familiarity mappings for sensitivity analysis, prior-only and post-baseline metrics, calibration bins, and a response-rate predictive check. The split is by learner, not by question, and all labels come from the evaluation-only synthetic truth file. Results are simulator diagnostics rather than evidence of real-world prior validity.
+The output compares neutral, familiarity-only, education-only, and combined/prerequisite-informed priors. It also includes compressed and expanded familiarity mappings, diffuse and concentrated conditional response-rate Beta priors, prior-only and post-baseline metrics, calibration bins, response-rate predictive checks, and informative/uninformative/misleading/permuted-rating sanity scenarios. The split is by learner, not by question, and all labels come from the evaluation-only synthetic truth file. Results are simulator diagnostics rather than evidence of real-world prior validity.

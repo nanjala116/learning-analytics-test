@@ -154,6 +154,15 @@ def question_category(concept: str, index: int, rng: random.Random) -> str:
     return rng.choice(["procedural", "transfer", "word_problem"])
 
 
+FAMILIARITY_RATING_ORDER = ["unfamiliar", "vaguely_familiar", "familiar", "confident", "not_sure"]
+FAMILIARITY_GIVEN_MASTERY = {
+    # At a 0.50 baseline prevalence these likelihood ratios imply priors
+    # close to .15, .35, .60, and .80 for the four substantive ratings.
+    True: [0.0529, 0.1615, 0.3000, 0.4000, 0.0856],
+    False: [0.3000, 0.3000, 0.2000, 0.1000, 0.1000],
+}
+
+
 def write_csv(path: Path, rows: Iterable[Dict[str, object]], fieldnames: Sequence[str]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as handle:
@@ -167,17 +176,31 @@ def generate(count: int, seed: int) -> Tuple[List[Dict[str, object]], List[Dict[
     learners = make_learners(rng, count)
     learner_rows = [vars(learner) for learner in learners]
     familiarity_rows: List[Dict[str, object]] = []
-    rating_choices = ["unfamiliar", "vaguely_familiar", "familiar", "confident", "not_sure"]
-    for learner in learners:
-        for concept in CONCEPTS:
-            familiarity_rows.append({"learner_id": learner.learner_id, "concept": concept, "self_reported_familiarity": rng.choice(rating_choices)})
-
     observed_rows: List[Dict[str, object]] = []
     truth_rows: List[Dict[str, object]] = []
     baseline_scores: Dict[str, List[int]] = defaultdict(lambda: [0, 0])
     latent_skill: Dict[str, float] = {learner.learner_id: profile_skill_mean(learner, rng) for learner in learners}
     learning_response: Dict[str, float] = {learner.learner_id: rng.uniform(-.03, .16) for learner in learners}
     baseline_band: Dict[str, str] = {}
+
+    # The rating is generated from the same baseline latent state used for
+    # evaluation, with substantial noise and an explicit not_sure category.
+    baseline_mastery: Dict[str, Dict[str, bool]] = {}
+    for learner in learners:
+        baseline_mastery[learner.learner_id] = {}
+        for concept in CONCEPTS:
+            mean = concept_mean(latent_skill[learner.learner_id], concept, "baseline", None, learning_response[learner.learner_id])
+            parents = PREREQUISITES.get(concept, [])
+            if parents:
+                parent_mastery = sum(baseline_mastery[learner.learner_id].get(parent, False) for parent in parents) / len(parents)
+                mean = bounded(0.75 * mean + 0.25 * parent_mastery)
+            baseline_mastery[learner.learner_id][concept] = mean >= 0.60
+            rating = rng.choices(
+                FAMILIARITY_RATING_ORDER,
+                weights=FAMILIARITY_GIVEN_MASTERY[baseline_mastery[learner.learner_id][concept]],
+                k=1,
+            )[0]
+            familiarity_rows.append({"learner_id": learner.learner_id, "concept": concept, "self_reported_familiarity": rating})
     question_counter = 1
 
     def emit_block(learner: Learner, block_name: str, block_type: str, blueprint: Dict[str, int], attempt_number: int, prior_attempts: Dict[str, str]) -> None:
@@ -185,6 +208,9 @@ def generate(count: int, seed: int) -> Tuple[List[Dict[str, object]], List[Dict[
         learner_id = learner.learner_id
         for concept, n_questions in blueprint.items():
             mean = concept_mean(latent_skill[learner_id], concept, block_type, baseline_band.get(learner_id), learning_response[learner_id])
+            if block_name == "baseline":
+                state_mean = 0.80 if baseline_mastery[learner_id][concept] else 0.45
+                mean = bounded(0.65 * state_mean + 0.35 * mean)
             assessment_id = f"{learner_id}_{block_name}"
             for local_index in range(1, n_questions + 1):
                 category = question_category(concept, local_index, rng)
@@ -228,11 +254,16 @@ def generate(count: int, seed: int) -> Tuple[List[Dict[str, object]], List[Dict[
         emit_block(learner, "final", "final", BASELINE_BLUEPRINT, 1, prior_attempts)
 
         for block_name, block_type in [("baseline", "baseline"), ("formative_1", "formative"), ("formative_2", "formative"), ("formative_3", "formative"), ("formative_4", "formative"), ("targeted_retest", "retest"), ("final", "final")]:
+            hidden_concepts = (
+                [concept for concept in CONCEPTS if baseline_mastery[learner.learner_id][concept]]
+                if block_name == "baseline"
+                else [concept for concept in CONCEPTS if concept_mean(latent_skill[learner.learner_id], concept, block_type, baseline_band.get(learner.learner_id), learning_response[learner.learner_id]) >= 0.60]
+            )
             truth_rows.append({
                 "learner_id": learner.learner_id, "assessment_block": block_name,
                 "latent_skill_for_evaluation_only": round(latent_skill[learner.learner_id], 6),
                 "hidden_mastery_threshold": 0.60,
-                "hidden_mastery_concepts": ";".join(c for c in CONCEPTS if concept_mean(latent_skill[learner.learner_id], c, block_type, baseline_band.get(learner.learner_id), learning_response[learner.learner_id]) >= 0.60),
+                "hidden_mastery_concepts": ";".join(hidden_concepts),
             })
     return learner_rows, familiarity_rows, observed_rows, truth_rows
 
