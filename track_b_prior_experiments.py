@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Compare Track B mastery-prior choices on a learner-held-out synthetic split.
+"""Evaluate Track B priors and likelihood sensitivities on synthetic held-out learners.
 
-The synthetic hidden mastery file is used only as an evaluation label. The
-experiment never supplies it to the Track B updater. Results are simulator
-diagnostics, not evidence that the priors are valid for real learners.
+Evaluation-only hidden mastery labels are used exclusively to score predictions;
+they are never passed to prior construction or posterior updates. These scenarios
+are simulator diagnostics, not evidence of real-world learner validity.
 """
 
 from __future__ import annotations
 
 import argparse
 import csv
+import json
 import math
 import random
 from collections import defaultdict
@@ -21,11 +22,8 @@ from mastery_bn import (
     EDUCATION_PRIORS,
     FAMILIARITY_PRIORS,
     ROOT_MASTERY_PRIOR,
-    MASTERED_RESPONSE_BETA,
-    NOT_MASTERED_RESPONSE_BETA,
     posterior_mastery,
     prerequisite_prior,
-    profile_concept_prior,
 )
 
 SENSITIVITY_MAPS = {
@@ -33,21 +31,16 @@ SENSITIVITY_MAPS = {
     "compressed": {"unfamiliar": 0.30, "vaguely_familiar": 0.40, "familiar": 0.60, "confident": 0.70},
     "expanded": {"unfamiliar": 0.05, "vaguely_familiar": 0.30, "familiar": 0.70, "confident": 0.95},
 }
-RATING_SCENARIO_DISTRIBUTIONS = {
-    "informative": {
-        1: [0.0529, 0.1615, 0.3000, 0.4000, 0.0856],
-        0: [0.3000, 0.3000, 0.2000, 0.1000, 0.1000],
-    },
-    "uninformative": {
-        1: [0.20, 0.25, 0.25, 0.20, 0.10],
-        0: [0.20, 0.25, 0.25, 0.20, 0.10],
-    },
+FAMILIARITY_SCENARIOS = ("informative", "uninformative", "misleading", "permuted")
+RATING_ORDER = ("unfamiliar", "vaguely_familiar", "familiar", "confident", "not_sure")
+REVERSED_RATINGS = {
+    "unfamiliar": "confident", "vaguely_familiar": "familiar",
+    "familiar": "vaguely_familiar", "confident": "unfamiliar", "not_sure": "not_sure",
 }
-RATING_ORDER = ["unfamiliar", "vaguely_familiar", "familiar", "confident", "not_sure"]
-RESPONSE_BETA_CONFIGS = {
-    "default": (MASTERED_RESPONSE_BETA, NOT_MASTERED_RESPONSE_BETA),
-    "diffuse": ((4.0, 1.0), (9.0, 11.0)),
-    "concentrated": ((40.0, 10.0), (90.0, 110.0)),
+RESPONSE_BETA_SENSITIVITY = {
+    "default": ((8.0, 2.0), (9.0, 11.0)),
+    "diffuse_same_means": ((4.0, 1.0), (4.5, 5.5)),
+    "concentrated_same_means": ((16.0, 4.0), (18.0, 22.0)),
 }
 
 
@@ -76,6 +69,36 @@ def baseline_scores(rows: Iterable[Mapping[str, str]]) -> Dict[Tuple[str, str], 
     return {key: (value[0], value[1]) for key, value in totals.items()}
 
 
+def scenario_ratings(
+    rows: List[Mapping[str, str]], scenario: str, seed: int
+) -> Dict[str, Dict[str, str]]:
+    """Make controlled rating variants without changing assessment outcomes."""
+    if scenario not in FAMILIARITY_SCENARIOS:
+        raise ValueError(f"unknown familiarity scenario: {scenario}")
+    output: Dict[str, Dict[str, str]] = defaultdict(dict)
+    for row in rows:
+        output[row["learner_id"]][row["concept"]] = row["self_reported_familiarity"]
+    if scenario == "informative":
+        return output
+    rng = random.Random(seed + 104_729)
+    if scenario == "misleading":
+        for ratings in output.values():
+            for concept, rating in list(ratings.items()):
+                ratings[concept] = REVERSED_RATINGS.get(rating, rating)
+    elif scenario == "uninformative":
+        for ratings in output.values():
+            for concept in list(ratings):
+                ratings[concept] = rng.choice(RATING_ORDER)
+    else:  # permuted: preserve each concept's rating distribution but break learner alignment
+        learner_ids = sorted(output)
+        for concept in CONCEPT_ORDER:
+            ratings = [output[learner_id].get(concept, "not_sure") for learner_id in learner_ids]
+            rng.shuffle(ratings)
+            for learner_id, rating in zip(learner_ids, ratings):
+                output[learner_id][concept] = rating
+    return output
+
+
 def prior_for_mode(
     mode: str,
     learner: Mapping[str, str],
@@ -84,15 +107,15 @@ def prior_for_mode(
     previous: Mapping[str, float],
     familiarity_mapping: Mapping[str, float],
 ) -> float:
+    familiarity_prior = familiarity_mapping.get(familiarity.get(concept, ""))
+    education_prior = EDUCATION_PRIORS.get((learner.get("education_stage", ""), concept))
     if mode == "neutral":
         return ROOT_MASTERY_PRIOR
     if mode == "familiarity":
-        return familiarity_mapping.get(familiarity.get(concept, ""), ROOT_MASTERY_PRIOR)
+        return familiarity_prior if familiarity_prior is not None else ROOT_MASTERY_PRIOR
     if mode == "education":
-        return EDUCATION_PRIORS.get((learner.get("education_stage", ""), concept), ROOT_MASTERY_PRIOR)
+        return education_prior if education_prior is not None else ROOT_MASTERY_PRIOR
     if mode == "combined":
-        familiarity_prior = familiarity_mapping.get(familiarity.get(concept, ""))
-        education_prior = EDUCATION_PRIORS.get((learner.get("education_stage", ""), concept))
         if familiarity_prior is not None and education_prior is not None:
             return (familiarity_prior + education_prior) / 2.0
         if familiarity_prior is not None:
@@ -118,92 +141,121 @@ def score_metrics(predictions: List[Tuple[float, int]]) -> Dict[str, float]:
 def calibration_rows(predictions: List[Tuple[float, int]], bins: int = 5) -> List[Tuple[str, float]]:
     output = []
     for bin_index in range(bins):
-        lower = bin_index / bins
-        upper = (bin_index + 1) / bins
-        selected = [(prob, label) for prob, label in predictions if lower <= prob < upper or (bin_index == bins - 1 and prob == upper)]
+        lower, upper = bin_index / bins, (bin_index + 1) / bins
+        selected = [(prob, label) for prob, label in predictions
+                    if lower <= prob < upper or (bin_index == bins - 1 and prob == upper)]
         if selected:
             output.append((f"calibration_bin_{bin_index + 1}", sum(label for _, label in selected) / len(selected)))
     return output
 
 
-def rating_sanity_results(test_ids: set[str], labels: Mapping[Tuple[str, str], int], seed: int) -> List[Dict[str, object]]:
-    """Evaluate rating priors under controlled informative/uninformative signals."""
-    rng = random.Random(seed + 1000)
-    cases = sorted((learner_id, concept) for learner_id in test_ids for concept in CONCEPT_ORDER)
-    informative_ratings = []
-    for case in cases:
-        informative_ratings.append(rng.choices(RATING_ORDER, weights=RATING_SCENARIO_DISTRIBUTIONS["informative"][labels[case]], k=1)[0])
-    scenarios = {"informative": informative_ratings}
-    scenarios["uninformative"] = [
-        rng.choices(RATING_ORDER, weights=RATING_SCENARIO_DISTRIBUTIONS["uninformative"][labels[case]], k=1)[0]
-        for case in cases
-    ]
-    scenarios["misleading"] = [
-        rng.choices(RATING_ORDER, weights=RATING_SCENARIO_DISTRIBUTIONS["informative"][1 - labels[case]], k=1)[0]
-        for case in cases
-    ]
-    permuted = informative_ratings[:]
-    rng.shuffle(permuted)
-    scenarios["permuted_negative_control"] = permuted
-    results = []
-    for scenario, ratings in scenarios.items():
-        predictions = [(FAMILIARITY_PRIORS.get(rating, ROOT_MASTERY_PRIOR), labels[case]) for case, rating in zip(cases, ratings)]
-        for metric, value in score_metrics(predictions).items():
-            results.append({"variant": scenario, "sensitivity_mapping": "default", "conditional_beta_sensitivity": "default", "stage": "rating_sanity", "metric": metric, "value": round(value, 6), "sample_size": len(predictions), "split": "learner_held_out_test"})
-    return results
-
-
-def evaluate(
-    data_dir: Path,
-    seed: int = 123,
-    test_fraction: float = 0.20,
-) -> List[Dict[str, object]]:
+def evaluate(data_dir: Path, seed: int = 123, test_fraction: float = 0.20) -> List[Dict[str, object]]:
+    metadata_path = data_dir / "metadata.json"
+    if metadata_path.exists():
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        source_scenario = metadata.get("familiarity_generation_scenario", "informative")
+        if source_scenario != "informative":
+            raise ValueError("prior experiments require an informative source cohort; regenerate with --familiarity-scenario informative")
     learners = read_csv(data_dir / "learners.csv")
     familiarity_rows = read_csv(data_dir / "familiarity.csv")
     observed = read_csv(data_dir / "assessments_observed.csv")
     truth = read_csv(data_dir / "ground_truth_evaluation_only.csv")
     learner_by_id = {row["learner_id"]: row for row in learners}
-    familiarity_by_id: Dict[str, Dict[str, str]] = defaultdict(dict)
-    for row in familiarity_rows:
-        familiarity_by_id[row["learner_id"]][row["concept"]] = row["self_reported_familiarity"]
     scores = baseline_scores(observed)
     labels = truth_labels(row for row in truth if row["assessment_block"] == "baseline")
-
     ids = sorted(learner_by_id)
     test_count = max(1, round(len(ids) * test_fraction))
     test_ids = set(random.Random(seed).sample(ids, test_count))
-    variants = [("neutral", "default", beta_name) for beta_name in RESPONSE_BETA_CONFIGS]
-    variants += [("familiarity", "default", "default"), ("education", "default", "default"), ("combined", "default", "default")]
-    variants += [("familiarity", mapping_name, "default") for mapping_name in ("compressed", "expanded")]
+    observed_by_state: Dict[int, List[int]] = defaultdict(list)
+    for row in observed:
+        if row["assessment_block"] != "baseline" or row["learner_id"] not in test_ids:
+            continue
+        state = labels[(row["learner_id"], row["concept"])]
+        observed_by_state[state].append(int(row["correct"]))
+    prior_variants = [("neutral", "default"), ("familiarity", "default"),
+                      ("education", "default"), ("combined", "default")]
+    prior_variants += [("familiarity", name) for name in ("compressed", "expanded")]
     results: List[Dict[str, object]] = []
-    for mode, mapping_name, beta_name in variants:
-        mapping = SENSITIVITY_MAPS[mapping_name]
-        mastered_beta, not_mastered_beta = RESPONSE_BETA_CONFIGS[beta_name]
-        prior_predictions: List[Tuple[float, int]] = []
-        posterior_predictions: List[Tuple[float, int]] = []
-        observed_by_state: Dict[int, List[int]] = defaultdict(list)
+
+    def emit(scenario: str, mode: str, mapping_name: str, beta_name: str,
+             stage: str, metric: str, value: float, sample_size: int) -> None:
+        results.append({
+            "familiarity_scenario": scenario,
+            "variant": mode,
+            "sensitivity_mapping": mapping_name,
+            "response_beta_sensitivity": beta_name,
+            "stage": stage,
+            "metric": metric,
+            "value": round(value, 6),
+            "sample_size": sample_size,
+            "split": "learner_held_out_test",
+        })
+
+    for scenario in FAMILIARITY_SCENARIOS:
+        familiarity_by_id = scenario_ratings(familiarity_rows, scenario, seed)
+        for mode, mapping_name in prior_variants:
+            mapping = SENSITIVITY_MAPS[mapping_name]
+            prior_predictions: List[Tuple[float, int]] = []
+            posterior_predictions: List[Tuple[float, int]] = []
+            for learner_id in sorted(test_ids):
+                previous_priors: Dict[str, float] = {}
+                previous_posteriors: Dict[str, float] = {}
+                for concept in CONCEPT_ORDER:
+                    prior_only = prior_for_mode(mode, learner_by_id[learner_id], familiarity_by_id[learner_id],
+                                                concept, previous_priors, mapping)
+                    correct, total = scores[(learner_id, concept)]
+                    label = labels[(learner_id, concept)]
+                    posterior_prior = prior_for_mode(mode, learner_by_id[learner_id], familiarity_by_id[learner_id],
+                                                     concept, previous_posteriors, mapping)
+                    posterior = posterior_mastery(posterior_prior, correct, total)
+                    prior_predictions.append((prior_only, label))
+                    posterior_predictions.append((posterior, label))
+                    previous_priors[concept] = prior_only
+                    # Posterior-stage prerequisite fallback uses earlier concepts' latest posteriors.
+                    previous_posteriors[concept] = posterior
+            for stage, predictions in (("prior_only", prior_predictions),
+                                       ("posterior_after_baseline", posterior_predictions)):
+                for metric, value in score_metrics(predictions).items():
+                    emit(scenario, mode, mapping_name, "default", stage, metric, value, len(predictions))
+                for metric, value in calibration_rows(predictions):
+                    emit(scenario, mode, mapping_name, "default", stage, metric, value, len(predictions))
+
+    # Isolate likelihood-prior concentration sensitivity with informative ratings,
+    # the combined mastery prior, and identical held-out learners/outcomes.
+    familiar = scenario_ratings(familiarity_rows, "informative", seed)
+    for beta_name, (mastered_beta, not_mastered_beta) in RESPONSE_BETA_SENSITIVITY.items():
+        prior_predictions = []
+        posterior_predictions = []
         for learner_id in sorted(test_ids):
-            previous: Dict[str, float] = {}
+            previous_priors: Dict[str, float] = {}
+            previous_posteriors: Dict[str, float] = {}
             for concept in CONCEPT_ORDER:
-                prior = prior_for_mode(mode, learner_by_id[learner_id], familiarity_by_id[learner_id], concept, previous, mapping)
+                prior_only = prior_for_mode("combined", learner_by_id[learner_id], familiar[learner_id],
+                                            concept, previous_priors, SENSITIVITY_MAPS["default"])
+                posterior_prior = prior_for_mode("combined", learner_by_id[learner_id], familiar[learner_id],
+                                                 concept, previous_posteriors, SENSITIVITY_MAPS["default"])
                 correct, total = scores[(learner_id, concept)]
-                posterior = posterior_mastery(prior, correct, total, mastered_beta, not_mastered_beta)
                 label = labels[(learner_id, concept)]
-                prior_predictions.append((prior, label))
+                posterior = posterior_mastery(posterior_prior, correct, total, mastered_beta, not_mastered_beta)
+                prior_predictions.append((prior_only, label))
                 posterior_predictions.append((posterior, label))
-                observed_by_state[label].extend([int(row["correct"]) for row in observed if row["assessment_block"] == "baseline" and row["learner_id"] == learner_id and row["concept"] == concept])
-                previous[concept] = prior
-        for stage, predictions in (("prior_only", prior_predictions), ("posterior_after_baseline", posterior_predictions)):
+                previous_priors[concept] = prior_only
+                previous_posteriors[concept] = posterior
+        for stage, predictions in (("prior_only", prior_predictions),
+                                   ("posterior_after_baseline", posterior_predictions)):
             for metric, value in score_metrics(predictions).items():
-                results.append({"variant": mode, "sensitivity_mapping": mapping_name, "conditional_beta_sensitivity": beta_name, "stage": stage, "metric": metric, "value": round(value, 6), "sample_size": len(predictions), "split": "learner_held_out_test"})
+                emit("informative", "combined", "default", beta_name, stage, metric, value, len(predictions))
             for metric, value in calibration_rows(predictions):
-                results.append({"variant": mode, "sensitivity_mapping": mapping_name, "conditional_beta_sensitivity": beta_name, "stage": stage, "metric": metric, "value": round(value, 6), "sample_size": len(predictions), "split": "learner_held_out_test"})
+                emit("informative", "combined", "default", beta_name, stage, metric, value, len(predictions))
         for state, values in sorted(observed_by_state.items()):
             if values:
-                expected = 0.80 if state else 0.45
-                results.append({"variant": mode, "sensitivity_mapping": mapping_name, "conditional_beta_sensitivity": beta_name, "stage": "response_rate_check", "metric": f"observed_correct_rate_hidden_state_{state}", "value": round(sum(values) / len(values), 6), "sample_size": len(values), "split": "learner_held_out_test"})
-                results.append({"variant": mode, "sensitivity_mapping": mapping_name, "conditional_beta_sensitivity": beta_name, "stage": "response_rate_check", "metric": f"absolute_difference_from_calibration_{state}", "value": round(abs(sum(values) / len(values) - expected), 6), "sample_size": len(values), "split": "learner_held_out_test"})
-    results.extend(rating_sanity_results(test_ids, labels, seed))
+                alpha, beta = mastered_beta if state else not_mastered_beta
+                expected = alpha / (alpha + beta)
+                observed_rate = sum(values) / len(values)
+                emit("informative", "combined", "default", beta_name, "response_rate_check",
+                     f"observed_correct_rate_hidden_state_{state}", observed_rate, len(values))
+                emit("informative", "combined", "default", beta_name, "response_rate_check",
+                     f"absolute_difference_from_calibration_{state}", abs(observed_rate - expected), len(values))
     return results
 
 

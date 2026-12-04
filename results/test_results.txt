@@ -1,12 +1,34 @@
-Date: 2026-11-25
-Test command: swipl -q -s estimate_mastery.pl -g run_tests -t halt
-Includes the path, simulator, and estimator suites (25 plunit test clauses total).
+test_advanced_result_uses_latest_earlier_prerequisite_evidence_once (tests.test_mastery_bn.MasteryBayesianNetworkTests.test_advanced_result_uses_latest_earlier_prerequisite_evidence_once) ... ok
+test_ancestors_traverse_the_concept_graph (tests.test_mastery_bn.MasteryBayesianNetworkTests.test_ancestors_traverse_the_concept_graph) ... ok
+test_beta_binomial_likelihood_favors_high_score_under_mastery_prior (tests.test_mastery_bn.MasteryBayesianNetworkTests.test_beta_binomial_likelihood_favors_high_score_under_mastery_prior) ... ok
+test_beta_binomial_mastery_update_uses_conditional_beta_models (tests.test_mastery_bn.MasteryBayesianNetworkTests.test_beta_binomial_mastery_update_uses_conditional_beta_models) ... ok
+test_cross_block_action_flag_is_added_only_to_the_latest_weak_row (tests.test_mastery_bn.MasteryBayesianNetworkTests.test_cross_block_action_flag_is_added_only_to_the_latest_weak_row) ... ok
+test_education_prior_is_used_when_familiarity_is_not_sure (tests.test_mastery_bn.MasteryBayesianNetworkTests.test_education_prior_is_used_when_familiarity_is_not_sure) ... ok
+test_exact_action_policy_boundaries (tests.test_mastery_bn.MasteryBayesianNetworkTests.test_exact_action_policy_boundaries) ... ok
+test_familiarity_and_education_are_equal_weighted_when_both_exist (tests.test_mastery_bn.MasteryBayesianNetworkTests.test_familiarity_and_education_are_equal_weighted_when_both_exist) ... ok
+test_passed_band_recommends_practice_without_restricting_learner_choices (tests.test_mastery_bn.MasteryBayesianNetworkTests.test_passed_band_recommends_practice_without_restricting_learner_choices) ... ok
+test_prerequisite_gap_adds_retest_action_to_weak_row (tests.test_mastery_bn.MasteryBayesianNetworkTests.test_prerequisite_gap_adds_retest_action_to_weak_row) ... ok
+test_prerequisite_prior_uses_prior_concept_estimates (tests.test_mastery_bn.MasteryBayesianNetworkTests.test_prerequisite_prior_uses_prior_concept_estimates) ... ok
+test_profile_familiarity_prior_is_concept_specific (tests.test_mastery_bn.MasteryBayesianNetworkTests.test_profile_familiarity_prior_is_concept_specific) ... ok
+test_response_beta_concentration_changes_posterior (tests.test_mastery_bn.MasteryBayesianNetworkTests.test_response_beta_concentration_changes_posterior) ... ok
+test_retest_recommendation_is_emitted_at_trigger_block (tests.test_mastery_bn.MasteryBayesianNetworkTests.test_retest_recommendation_is_emitted_at_trigger_block) ... ok
+test_beta_one_one_posterior_mean (tests.test_mvp.BayesianMvpTests.test_beta_one_one_posterior_mean) ... ok
+test_posteriors_carry_forward_between_blocks (tests.test_mvp.BayesianMvpTests.test_posteriors_carry_forward_between_blocks) ... ok
+test_strong_advanced_evidence_can_trigger_prerequisite_retest (tests.test_mvp.BayesianMvpTests.test_strong_advanced_evidence_can_trigger_prerequisite_retest) ... ok
+test_comprehensive_assessment_has_forty_five_questions (tests.test_mvp.SyntheticMvpTests.test_comprehensive_assessment_has_forty_five_questions) ... ok
+test_familiarity_scenarios_do_not_change_assessments_or_hidden_mastery (tests.test_mvp.SyntheticMvpTests.test_familiarity_scenarios_do_not_change_assessments_or_hidden_mastery) ... ok
+test_familiarity_signal_scenarios_are_noisy_and_directionally_controlled (tests.test_mvp.SyntheticMvpTests.test_familiarity_signal_scenarios_are_noisy_and_directionally_controlled) ... ok
+test_formative_and_retest_assessments_have_twenty_questions (tests.test_mvp.SyntheticMvpTests.test_formative_and_retest_assessments_have_twenty_questions) ... ok
+test_generates_exactly_fifty_profiled_learners_without_archetypes (tests.test_mvp.SyntheticMvpTests.test_generates_exactly_fifty_profiled_learners_without_archetypes) ... ok
+test_metadata_baseline_bands_can_be_recomputed_from_observations (tests.test_mvp.SyntheticMvpTests.test_metadata_baseline_bands_can_be_recomputed_from_observations) ... ok
+test_score_band_boundaries_are_score_derived (tests.test_mvp.SyntheticMvpTests.test_score_band_boundaries_are_score_derived) ... ok
+test_combined_experiment_prior_averages_available_profile_sources (tests.test_prior_experiments.PriorExperimentTests.test_combined_experiment_prior_averages_available_profile_sources) ... ok
+test_experiment_contains_prior_ablation_and_mapping_sensitivity_variants (tests.test_prior_experiments.PriorExperimentTests.test_experiment_contains_prior_ablation_and_mapping_sensitivity_variants) ... ok
+test_experiment_includes_all_familiarity_sanity_scenarios (tests.test_prior_experiments.PriorExperimentTests.test_experiment_includes_all_familiarity_sanity_scenarios) ... ok
+test_experiment_is_learner_held_out_and_has_prior_and_posterior_metrics (tests.test_prior_experiments.PriorExperimentTests.test_experiment_is_learner_held_out_and_has_prior_and_posterior_metrics) ... ok
+test_response_beta_sensitivity_preserves_prior_stage_and_varies_posterior (tests.test_prior_experiments.PriorExperimentTests.test_response_beta_sensitivity_preserves_prior_stage_and_varies_posterior) ... ok
 
-.....
-....
-................
+----------------------------------------------------------------------
+Ran 29 tests in 0.964s
 
-
-Test command: swipl -q -s simulate_students.pl -g run_tests -t halt
-.....
-....
+OK

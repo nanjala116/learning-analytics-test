@@ -67,7 +67,7 @@ def profile_concept_prior(learner: Mapping[str, str], familiarity: Mapping[str, 
     familiarity_prior = FAMILIARITY_PRIORS.get(familiarity.get(concept, ""))
     education_prior = EDUCATION_PRIORS.get((learner.get("education_stage", ""), concept))
     if familiarity_prior is not None and education_prior is not None:
-        return (familiarity_prior + education_prior) / 2.0, "concept_familiarity+education_history"
+        return (familiarity_prior + education_prior) / 2.0, "equal_weight_familiarity_education"
     if familiarity_prior is not None:
         return familiarity_prior, "concept_familiarity"
     if education_prior is not None:
@@ -147,15 +147,19 @@ def aggregate_by_block(rows: Iterable[Mapping[str, str]]) -> Dict[Tuple[str, str
 
 def action_options(correct: int, total: int) -> Tuple[str, List[str]]:
     band = score_band(correct, total)
-    if band == "strong":
-        return band, ["continue", "optional_extension"]
-    if band == "ready":
-        return band, ["practice", "view_summary", "retake_test"]
-    if band == "progressing":
-        return band, ["practice", "view_summary", "retake_test"]
-    if band == "developing":
-        return band, ["view_summary", "review_course"]
-    return band, ["review_course", "view_summary"]
+    # These are learner choices, not enforced recommendations. A learner may
+    # choose any combination regardless of the score band.
+    return band, ["retake_test", "view_summary", "review_course"]
+
+
+def recommended_next_step(correct: int, total: int) -> str:
+    """Return the policy's leading recommendation for the current attempt."""
+    return {
+        "mastered": "proceed",
+        "passed": "more_practice",
+        "weak": "view_summary",
+        "very_weak": "review_course",
+    }[score_band(correct, total)]
 
 
 def ancestors(concept: str) -> List[str]:
@@ -219,6 +223,7 @@ def sequential_mastery_posteriors(
                     "correct": correct,
                     "total": total,
                     "score_band": band,
+                    "recommended_next_step": recommended_next_step(correct, total),
                     "available_actions": ";".join(actions),
                     "prior_mastery": round(profile_prior, 6),
                     "posterior_mastery": round(posterior, 6),
@@ -228,6 +233,7 @@ def sequential_mastery_posteriors(
                     "not_mastered_response_prior_mean": round(NOT_MASTERED_RESPONSE_BETA[0] / sum(NOT_MASTERED_RESPONSE_BETA), 6),
                     "prerequisite_gap_flag": False,
                     "prerequisite_gap_evidence": "",
+                    "prerequisite_gap_trigger_block": "",
                 })
             previous.update(current)
     annotate_prerequisite_gap_actions(output)
@@ -235,58 +241,62 @@ def sequential_mastery_posteriors(
 
 
 def annotate_prerequisite_gap_actions(posteriors: List[Dict[str, object]]) -> None:
-    """Add actionable flags to weak prerequisites exposed by strong concepts."""
-    history: Dict[Tuple[str, str], Tuple[str, Dict[str, object]]] = {}
-    flagged: set[Tuple[str, str]] = set()
-    ordered = sorted(posteriors, key=lambda row: (str(row["learner_id"]), BLOCK_ORDER.get(str(row["assessment_block"]), 99)))
-    for advanced_row in ordered:
-        learner_id = str(advanced_row["learner_id"])
-        advanced = str(advanced_row["concept"])
-        if float(advanced_row["posterior_mastery"]) >= 0.80:
-            for prerequisite in ancestors(advanced):
-                key = (learner_id, prerequisite)
-                previous = history.get(key)
-                weak = previous[1] if previous else None
-                weak_block = BLOCK_ORDER.get(previous[0], 99) if previous else 99
-                current_block = BLOCK_ORDER.get(str(advanced_row["assessment_block"]), 99)
-                if weak is None or weak_block >= current_block or float(weak["posterior_mastery"]) >= 0.50 or key in flagged:
-                    continue
-                actions = str(weak["available_actions"]).split(";")
-                if "retake_test" not in actions:
-                    actions.append("retake_test")
-                weak["available_actions"] = ";".join(dict.fromkeys(actions))
-                weak["prerequisite_gap_flag"] = True
-                weak["prerequisite_gap_evidence"] = advanced
-                flagged.add(key)
-        history[(learner_id, advanced)] = (str(advanced_row["assessment_block"]), advanced_row)
+    """Annotate the latest weak evidence once when advanced evidence first exposes it."""
+    rows_by_learner: Dict[str, List[Dict[str, object]]] = defaultdict(list)
+    for row in posteriors:
+        rows_by_learner[str(row["learner_id"])].append(row)
+    for learner_rows in rows_by_learner.values():
+        learner_rows.sort(key=lambda row: (BLOCK_ORDER.get(str(row["assessment_block"]), 99), CONCEPT_ORDER.index(str(row["concept"]))))
+        latest: Dict[str, Dict[str, object]] = {}
+        triggered: set[str] = set()
+        for advanced_row in learner_rows:
+            advanced = str(advanced_row["concept"])
+            if float(advanced_row["posterior_mastery"]) >= 0.80:
+                for prerequisite in ancestors(advanced):
+                    weak = latest.get(prerequisite)
+                    if prerequisite in triggered or weak is None or float(weak["posterior_mastery"]) >= 0.50:
+                        continue
+                    actions = str(weak.get("available_actions", "")).split(";")
+                    if "retake_test" not in actions:
+                        actions.append("retake_test")
+                    weak["available_actions"] = ";".join(dict.fromkeys(filter(None, actions)))
+                    weak["prerequisite_gap_flag"] = True
+                    weak["prerequisite_gap_trigger_block"] = str(advanced_row["assessment_block"])
+                    evidence = [item for item in str(weak.get("prerequisite_gap_evidence", "")).split(";") if item]
+                    if advanced not in evidence:
+                        evidence.append(advanced)
+                    weak["prerequisite_gap_evidence"] = ";".join(evidence)
+                    triggered.add(prerequisite)
+            latest[advanced] = advanced_row
 
 
 def recommend_retests_from_graph(posteriors: List[Mapping[str, object]]) -> List[Dict[str, object]]:
-    """Recommend one direct retest when current advanced evidence exposes an earlier gap."""
+    """Return one-time learner/prerequisite triggers using latest earlier evidence."""
+    rows_by_learner: Dict[str, List[Mapping[str, object]]] = defaultdict(list)
+    for row in posteriors:
+        rows_by_learner[str(row["learner_id"])].append(row)
     results: List[Dict[str, object]] = []
-    history: Dict[Tuple[str, str], Tuple[str, Mapping[str, object]]] = {}
-    emitted: set[Tuple[str, str]] = set()
-    ordered = sorted(posteriors, key=lambda row: (str(row["learner_id"]), BLOCK_ORDER.get(str(row["assessment_block"]), 99)))
-    for row in ordered:
-        learner_id = str(row["learner_id"])
-        advanced = str(row["concept"])
-        if float(row["posterior_mastery"]) >= 0.80:
-            for prerequisite in ancestors(advanced):
-                key = (learner_id, prerequisite)
-                previous = history.get(key)
-                weak = previous[1] if previous else None
-                weak_block = BLOCK_ORDER.get(previous[0], 99) if previous else 99
-                current_block = BLOCK_ORDER.get(str(row["assessment_block"]), 99)
-                if weak is not None and weak_block < current_block and float(weak["posterior_mastery"]) < 0.50 and key not in emitted:
+    for learner_id, learner_rows in sorted(rows_by_learner.items()):
+        learner_rows.sort(key=lambda row: (BLOCK_ORDER.get(str(row["assessment_block"]), 99), CONCEPT_ORDER.index(str(row["concept"]))))
+        latest: Dict[str, Mapping[str, object]] = {}
+        triggered: set[str] = set()
+        for advanced_row in learner_rows:
+            advanced = str(advanced_row["concept"])
+            if float(advanced_row["posterior_mastery"]) >= 0.80:
+                for prerequisite in ancestors(advanced):
+                    weak = latest.get(prerequisite)
+                    if prerequisite in triggered or weak is None or float(weak["posterior_mastery"]) >= 0.50:
+                        continue
                     results.append({
                         "learner_id": learner_id,
-                        "trigger_block": str(row["assessment_block"]),
+                        "trigger_block": str(advanced_row["assessment_block"]),
                         "concept_to_retest": prerequisite,
                         "evidence_concept": advanced,
-                        "reason": "current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50",
+                        "weak_evidence_block": str(weak["assessment_block"]),
+                        "reason": "advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50",
                     })
-                    emitted.add(key)
-        history[(learner_id, advanced)] = (str(row["assessment_block"]), row)
+                    triggered.add(prerequisite)
+            latest[advanced] = advanced_row
     return results
 
 

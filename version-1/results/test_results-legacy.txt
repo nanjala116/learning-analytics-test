@@ -1,0 +1,11 @@
+Date: 2026-12-04
+
+Python command: `python3 -m unittest discover -v`
+Result: 28 tests passed, including equal-weight Track B priors, one-time cross-block prerequisite retest actions, noisy familiarity scenarios, controlled scenario invariance, and conditional response Beta sensitivity.
+
+SWI-Prolog command: `swipl -q -s estimate_mastery.pl -g run_tests -t halt`
+Result: all path, simulator, and estimator test clauses passed (25 plunit clauses).
+
+Reproducibility check: regenerated the seeded 50-learner informative cohort, Track B posteriors and one-time retest recommendations, and prior-experiment metrics twice; SHA-256 checksums matched for the generated outputs. The four familiarity-scenario modes preserve identical assessment outcomes and hidden mastery, changing only ratings.
+
+All generated learner, familiarity, assessment, ground-truth, posterior, recommendation, and experiment results are synthetic. The ground-truth file is evaluation-only and must not be passed to inference.

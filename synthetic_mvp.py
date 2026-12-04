@@ -51,13 +51,27 @@ FORMATIVE_BLUEPRINTS = {
 }
 
 SCORE_BANDS = [
-    ("very_low", 0.00, 0.30),
-    ("developing", 0.30, 0.50),
-    ("progressing", 0.50, 0.70),
-    ("ready", 0.70, 0.80),
-    ("strong", 0.80, 1.01),
+    ("very_weak", 0.00, 0.30),
+    ("weak", 0.30, 0.50),
+    ("passed", 0.50, 0.80),
+    ("mastered", 0.80, 1.01),
 ]
 EDUCATION_STAGES = ["primary", "lower_secondary", "upper_secondary", "undergraduate", "postgraduate", "adult_continuing_education"]
+FAMILIARITY_RATINGS = ("unfamiliar", "vaguely_familiar", "familiar", "confident", "not_sure")
+FAMILIARITY_CONDITIONALS = {
+    "informative": {
+        True: {"unfamiliar": .03, "vaguely_familiar": .12, "familiar": .38, "confident": .39, "not_sure": .08},
+        False: {"unfamiliar": .38, "vaguely_familiar": .34, "familiar": .15, "confident": .04, "not_sure": .09},
+    },
+    "uninformative": {
+        True: {"unfamiliar": .20, "vaguely_familiar": .20, "familiar": .20, "confident": .20, "not_sure": .20},
+        False: {"unfamiliar": .20, "vaguely_familiar": .20, "familiar": .20, "confident": .20, "not_sure": .20},
+    },
+    "misleading": {
+        True: {"unfamiliar": .38, "vaguely_familiar": .34, "familiar": .15, "confident": .04, "not_sure": .09},
+        False: {"unfamiliar": .03, "vaguely_familiar": .12, "familiar": .38, "confident": .39, "not_sure": .08},
+    },
+}
 
 
 @dataclass(frozen=True)
@@ -77,7 +91,7 @@ def score_band(correct: int, total: int) -> str:
     for name, lower, upper in SCORE_BANDS:
         if lower <= proportion < upper:
             return name
-    return "strong"
+    return "mastered"
 
 
 def bounded(value: float, low: float = 0.03, high: float = 0.97) -> float:
@@ -132,13 +146,13 @@ def concept_mean(base_skill: float, concept: str, block: str, score_band_at_base
         value += .08 + learning_response
     elif block == "final":
         value += .06 + learning_response
-    if score_band_at_baseline == "very_low":
+    if score_band_at_baseline == "very_weak":
         value += .02
-    elif score_band_at_baseline == "developing":
+    elif score_band_at_baseline == "weak":
         value += .05
-    elif score_band_at_baseline == "progressing":
+    elif score_band_at_baseline == "passed":
         value += .04
-    elif score_band_at_baseline == "ready":
+    elif score_band_at_baseline == "mastered":
         value += .02
     # A band-dependent learning response permits improvement without naming a type.
     return bounded(value)
@@ -154,13 +168,14 @@ def question_category(concept: str, index: int, rng: random.Random) -> str:
     return rng.choice(["procedural", "transfer", "word_problem"])
 
 
-FAMILIARITY_RATING_ORDER = ["unfamiliar", "vaguely_familiar", "familiar", "confident", "not_sure"]
-FAMILIARITY_GIVEN_MASTERY = {
-    # At a 0.50 baseline prevalence these likelihood ratios imply priors
-    # close to .15, .35, .60, and .80 for the four substantive ratings.
-    True: [0.0529, 0.1615, 0.3000, 0.4000, 0.0856],
-    False: [0.3000, 0.3000, 0.2000, 0.1000, 0.1000],
-}
+def sample_familiarity(rng: random.Random, mastered: bool, scenario: str = "informative") -> str:
+    """Sample a noisy pre-course rating conditional on baseline mastery."""
+    if scenario == "permuted":
+        scenario = "informative"
+    if scenario not in FAMILIARITY_CONDITIONALS:
+        raise ValueError(f"unknown familiarity scenario: {scenario}")
+    distribution = FAMILIARITY_CONDITIONALS[scenario][bool(mastered)]
+    return rng.choices(list(distribution), weights=list(distribution.values()), k=1)[0]
 
 
 def write_csv(path: Path, rows: Iterable[Dict[str, object]], fieldnames: Sequence[str]) -> None:
@@ -171,36 +186,48 @@ def write_csv(path: Path, rows: Iterable[Dict[str, object]], fieldnames: Sequenc
         writer.writerows(rows)
 
 
-def generate(count: int, seed: int) -> Tuple[List[Dict[str, object]], List[Dict[str, object]], List[Dict[str, object]], List[Dict[str, object]]]:
+def generate(count: int, seed: int, familiarity_scenario: str = "informative") -> Tuple[List[Dict[str, object]], List[Dict[str, object]], List[Dict[str, object]], List[Dict[str, object]]]:
+    if familiarity_scenario not in {"informative", "uninformative", "misleading", "permuted"}:
+        raise ValueError("familiarity_scenario must be informative, uninformative, misleading, or permuted")
     rng = random.Random(seed)
     learners = make_learners(rng, count)
     learner_rows = [vars(learner) for learner in learners]
+    # Preserve the legacy assessment stream: familiarity has its own random stream
+    # and cannot perturb simulated ability or assessment outcomes.
+    for _learner in learners:
+        for _concept in CONCEPTS:
+            rng.choice(FAMILIARITY_RATINGS)
+    familiarity_rng = random.Random(seed + 104_729)
     familiarity_rows: List[Dict[str, object]] = []
     observed_rows: List[Dict[str, object]] = []
     truth_rows: List[Dict[str, object]] = []
     baseline_scores: Dict[str, List[int]] = defaultdict(lambda: [0, 0])
     latent_skill: Dict[str, float] = {learner.learner_id: profile_skill_mean(learner, rng) for learner in learners}
     learning_response: Dict[str, float] = {learner.learner_id: rng.uniform(-.03, .16) for learner in learners}
-    baseline_band: Dict[str, str] = {}
-
-    # The rating is generated from the same baseline latent state used for
-    # evaluation, with substantial noise and an explicit not_sure category.
-    baseline_mastery: Dict[str, Dict[str, bool]] = {}
+    baseline_mastery = {
+        (learner.learner_id, concept): concept_mean(
+            latent_skill[learner.learner_id], concept, "baseline", None,
+            learning_response[learner.learner_id]
+        ) >= .60
+        for learner in learners for concept in CONCEPTS
+    }
     for learner in learners:
-        baseline_mastery[learner.learner_id] = {}
         for concept in CONCEPTS:
-            mean = concept_mean(latent_skill[learner.learner_id], concept, "baseline", None, learning_response[learner.learner_id])
-            parents = PREREQUISITES.get(concept, [])
-            if parents:
-                parent_mastery = sum(baseline_mastery[learner.learner_id].get(parent, False) for parent in parents) / len(parents)
-                mean = bounded(0.75 * mean + 0.25 * parent_mastery)
-            baseline_mastery[learner.learner_id][concept] = mean >= 0.60
-            rating = rng.choices(
-                FAMILIARITY_RATING_ORDER,
-                weights=FAMILIARITY_GIVEN_MASTERY[baseline_mastery[learner.learner_id][concept]],
-                k=1,
-            )[0]
-            familiarity_rows.append({"learner_id": learner.learner_id, "concept": concept, "self_reported_familiarity": rating})
+            rating = sample_familiarity(
+                familiarity_rng, baseline_mastery[(learner.learner_id, concept)],
+                "informative" if familiarity_scenario == "permuted" else familiarity_scenario,
+            )
+            familiarity_rows.append({"learner_id": learner.learner_id, "concept": concept,
+                                     "self_reported_familiarity": rating})
+    if familiarity_scenario == "permuted":
+        permutation_rng = random.Random(seed + 7_919)
+        for concept in CONCEPTS:
+            concept_rows = [row for row in familiarity_rows if row["concept"] == concept]
+            ratings = [str(row["self_reported_familiarity"]) for row in concept_rows]
+            permutation_rng.shuffle(ratings)
+            for row, rating in zip(concept_rows, ratings):
+                row["self_reported_familiarity"] = rating
+    baseline_band: Dict[str, str] = {}
     question_counter = 1
 
     def emit_block(learner: Learner, block_name: str, block_type: str, blueprint: Dict[str, int], attempt_number: int, prior_attempts: Dict[str, str]) -> None:
@@ -208,9 +235,6 @@ def generate(count: int, seed: int) -> Tuple[List[Dict[str, object]], List[Dict[
         learner_id = learner.learner_id
         for concept, n_questions in blueprint.items():
             mean = concept_mean(latent_skill[learner_id], concept, block_type, baseline_band.get(learner_id), learning_response[learner_id])
-            if block_name == "baseline":
-                state_mean = 0.80 if baseline_mastery[learner_id][concept] else 0.45
-                mean = bounded(0.65 * state_mean + 0.35 * mean)
             assessment_id = f"{learner_id}_{block_name}"
             for local_index in range(1, n_questions + 1):
                 category = question_category(concept, local_index, rng)
@@ -234,11 +258,10 @@ def generate(count: int, seed: int) -> Tuple[List[Dict[str, object]], List[Dict[
             correct, total = baseline_scores[learner_id]
             baseline_band[learner_id] = score_band(correct, total)
             learning_response[learner_id] += {
-                "very_low": .02,
-                "developing": .04,
-                "progressing": .06,
-                "ready": .04,
-                "strong": .02,
+                "very_weak": .02,
+                "weak": .04,
+                "passed": .05,
+                "mastered": .02,
             }[baseline_band[learner_id]]
 
     for learner in learners:
@@ -248,22 +271,17 @@ def generate(count: int, seed: int) -> Tuple[List[Dict[str, object]], List[Dict[
             emit_block(learner, f"formative_{position}", "formative", blueprint, 1, prior_attempts)
             for concept in blueprint:
                 prior_attempts[concept] = f"{learner.learner_id}_formative_{position}"
-        target = "multiplication" if baseline_band[learner.learner_id] in {"very_low", "developing"} else rng.choice(["addition", "multiplication", "fractions", "division"])
+        target = "multiplication" if baseline_band[learner.learner_id] in {"very_weak", "weak"} else rng.choice(["addition", "multiplication", "fractions", "division"])
         emit_block(learner, "targeted_retest", "retest", {target: 20}, 2, prior_attempts)
         prior_attempts[target] = f"{learner.learner_id}_targeted_retest"
         emit_block(learner, "final", "final", BASELINE_BLUEPRINT, 1, prior_attempts)
 
         for block_name, block_type in [("baseline", "baseline"), ("formative_1", "formative"), ("formative_2", "formative"), ("formative_3", "formative"), ("formative_4", "formative"), ("targeted_retest", "retest"), ("final", "final")]:
-            hidden_concepts = (
-                [concept for concept in CONCEPTS if baseline_mastery[learner.learner_id][concept]]
-                if block_name == "baseline"
-                else [concept for concept in CONCEPTS if concept_mean(latent_skill[learner.learner_id], concept, block_type, baseline_band.get(learner.learner_id), learning_response[learner.learner_id]) >= 0.60]
-            )
             truth_rows.append({
                 "learner_id": learner.learner_id, "assessment_block": block_name,
                 "latent_skill_for_evaluation_only": round(latent_skill[learner.learner_id], 6),
                 "hidden_mastery_threshold": 0.60,
-                "hidden_mastery_concepts": ";".join(hidden_concepts),
+                "hidden_mastery_concepts": ";".join(c for c in CONCEPTS if concept_mean(latent_skill[learner.learner_id], c, block_type, baseline_band.get(learner.learner_id), learning_response[learner.learner_id]) >= 0.60),
             })
     return learner_rows, familiarity_rows, observed_rows, truth_rows
 
@@ -273,8 +291,9 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=123)
     parser.add_argument("--learners", type=int, default=50)
     parser.add_argument("--output-dir", type=Path, default=Path("data/synthetic"))
+    parser.add_argument("--familiarity-scenario", choices=["informative", "uninformative", "misleading", "permuted"], default="informative")
     args = parser.parse_args()
-    learners, familiarity, observations, truth = generate(args.learners, args.seed)
+    learners, familiarity, observations, truth = generate(args.learners, args.seed, args.familiarity_scenario)
     output = args.output_dir
     write_csv(output / "learners.csv", learners, list(learners[0]))
     write_csv(output / "familiarity.csv", familiarity, list(familiarity[0]))
@@ -288,9 +307,15 @@ def main() -> None:
     band_counts = Counter(score_band(c, t) for c, t in baseline_totals.values())
     metadata = {
         "seed": args.seed, "learner_count": args.learners, "question_count": len(observations),
+        "familiarity_generation_scenario": args.familiarity_scenario,
         "note": "ground_truth_evaluation_only.csv must not be supplied to inference",
         "assessment_sizes": {"baseline": 45, "formative": 20, "targeted_retest": 20, "final": 45},
-        "score_band_definition": {name: f"{lower:.0%} to below {upper:.0%}" for name, lower, upper in SCORE_BANDS},
+        "score_band_definition": {
+            "very_weak": "below 30%",
+            "weak": "30% to below 50%",
+            "passed": "50% to below 80%",
+            "mastered": "80% or higher",
+        },
         "baseline_score_band_counts": dict(sorted(band_counts.items())),
     }
     (output / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")

@@ -15,12 +15,47 @@ class SyntheticMvpTests(unittest.TestCase):
         self.assertTrue(observations)
         self.assertTrue(truth)
 
+    def test_familiarity_signal_scenarios_are_noisy_and_directionally_controlled(self):
+        rating_value = {"unfamiliar": 0, "vaguely_familiar": 1, "not_sure": 1.5, "familiar": 2, "confident": 3}
+        correlations = {}
+        for scenario in ("informative", "uninformative", "misleading", "permuted"):
+            _, familiarity, _, truth = generate(50, 123, scenario)
+            truth_by_key = {
+                (row["learner_id"], row["assessment_block"]): set(row["hidden_mastery_concepts"].split(";"))
+                for row in truth if row["assessment_block"] == "baseline"
+            }
+            values = []
+            for row in familiarity:
+                mastered = int(row["concept"] in truth_by_key[(row["learner_id"], "baseline")])
+                values.append((rating_value[row["self_reported_familiarity"]], mastered))
+            mean_x = sum(x for x, _ in values) / len(values)
+            mean_y = sum(y for _, y in values) / len(values)
+            covariance = sum((x - mean_x) * (y - mean_y) for x, y in values) / len(values)
+            variance_x = sum((x - mean_x) ** 2 for x, _ in values) / len(values)
+            variance_y = sum((y - mean_y) ** 2 for _, y in values) / len(values)
+            correlations[scenario] = covariance / (variance_x * variance_y) ** 0.5
+        self.assertGreater(correlations["informative"], 0.25)
+        self.assertLess(correlations["misleading"], -0.25)
+        self.assertLess(abs(correlations["uninformative"]), 0.15)
+        self.assertLess(abs(correlations["permuted"]), 0.15)
+
+    def test_familiarity_scenarios_do_not_change_assessments_or_hidden_mastery(self):
+        reference = generate(50, 123, "informative")
+        for scenario in ("uninformative", "misleading", "permuted"):
+            generated = generate(50, 123, scenario)
+            self.assertEqual(generated[0], reference[0])
+            self.assertEqual(generated[2], reference[2])
+            self.assertEqual(generated[3], reference[3])
+
     def test_score_band_boundaries_are_score_derived(self):
-        self.assertEqual(score_band(0, 20), "very_low")
-        self.assertEqual(score_band(6, 20), "developing")
-        self.assertEqual(score_band(10, 20), "progressing")
-        self.assertEqual(score_band(14, 20), "ready")
-        self.assertEqual(score_band(16, 20), "strong")
+        self.assertEqual(score_band(0, 20), "very_weak")
+        self.assertEqual(score_band(5, 20), "very_weak")
+        self.assertEqual(score_band(6, 20), "weak")
+        self.assertEqual(score_band(9, 20), "weak")
+        self.assertEqual(score_band(10, 20), "passed")
+        self.assertEqual(score_band(15, 20), "passed")
+        self.assertEqual(score_band(16, 20), "mastered")
+        self.assertEqual(score_band(20, 20), "mastered")
 
     def test_comprehensive_assessment_has_forty_five_questions(self):
         learners, _, observations, _ = generate(50, 123)
@@ -62,7 +97,7 @@ class BayesianMvpTests(unittest.TestCase):
         self.assertEqual(len(results), 2)
         self.assertEqual(results[0]["posterior_alpha"], 3.0)
         self.assertEqual(results[0]["posterior_beta"], 1.0)
-        self.assertEqual(results[0]["score_band"], "strong")
+        self.assertEqual(results[0]["score_band"], "mastered")
         self.assertEqual(results[1]["prior_alpha"], 3.0)
         self.assertEqual(results[1]["prior_beta"], 1.0)
 

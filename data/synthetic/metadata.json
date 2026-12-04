@@ -2,6 +2,7 @@
   "seed": 123,
   "learner_count": 50,
   "question_count": 9500,
+  "familiarity_generation_scenario": "informative",
   "note": "ground_truth_evaluation_only.csv must not be supplied to inference",
   "assessment_sizes": {
     "baseline": 45,
@@ -10,16 +11,15 @@
     "final": 45
   },
   "score_band_definition": {
-    "very_low": "0% to below 30%",
-    "developing": "30% to below 50%",
-    "progressing": "50% to below 70%",
-    "ready": "70% to below 80%",
-    "strong": "80% to below 101%"
+    "very_weak": "below 30%",
+    "weak": "30% to below 50%",
+    "passed": "50% to below 80%",
+    "mastered": "80% or higher"
   },
   "baseline_score_band_counts": {
-    "developing": 33,
-    "progressing": 8,
-    "ready": 8,
-    "very_low": 1
+    "mastered": 2,
+    "passed": 17,
+    "very_weak": 6,
+    "weak": 25
   }
 }

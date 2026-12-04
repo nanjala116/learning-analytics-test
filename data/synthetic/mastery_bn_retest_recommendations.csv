@@ -1,116 +1,130 @@
-learner_id,trigger_block,concept_to_retest,evidence_concept,reason
-L002,formative_1,multiplication,operation_properties,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L002,formative_2,counting_and_number_sense,operation_properties,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L002,formative_2,place_value,operation_properties,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L002,formative_4,addition,operation_properties,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L002,formative_4,number_types,operation_properties,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L002,formative_4,subtraction,operation_properties,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L004,formative_2,fractions,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L006,formative_2,counting_and_number_sense,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L006,formative_4,addition,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L006,formative_4,number_types,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L006,formative_4,subtraction,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L007,formative_2,counting_and_number_sense,operation_properties,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L007,formative_2,place_value,operation_properties,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L007,formative_4,addition,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L007,formative_4,number_types,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L008,formative_1,multiplication,operation_properties,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L008,formative_2,counting_and_number_sense,addition,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L008,formative_2,place_value,addition,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L008,formative_3,subtraction,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L009,formative_1,multiplication,operation_properties,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L009,formative_2,place_value,number_types,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L009,formative_2,decimals,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L011,formative_3,addition,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L011,formative_3,counting_and_number_sense,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L011,formative_3,multiplication,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L011,formative_3,place_value,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L011,formative_3,subtraction,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L011,formative_4,decimals,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L011,formative_4,number_types,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L012,formative_2,place_value,number_types,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L013,formative_1,multiplication,operation_properties,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L013,formative_2,counting_and_number_sense,subtraction,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L013,formative_2,decimals,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L013,formative_2,fractions,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L013,formative_4,addition,exponents,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L014,formative_2,place_value,subtraction,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L014,formative_4,number_types,exponents,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L015,formative_1,multiplication,operation_properties,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L015,formative_3,addition,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L015,formative_3,subtraction,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L017,formative_2,counting_and_number_sense,addition,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L017,targeted_retest,number_types,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L017,targeted_retest,subtraction,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L019,targeted_retest,addition,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L019,targeted_retest,counting_and_number_sense,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L019,targeted_retest,number_types,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L019,targeted_retest,place_value,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L019,targeted_retest,subtraction,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L020,formative_2,counting_and_number_sense,number_types,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L020,formative_2,place_value,number_types,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L020,formative_4,subtraction,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L024,formative_2,counting_and_number_sense,subtraction,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L024,formative_2,place_value,subtraction,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L024,formative_2,decimals,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L024,formative_2,fractions,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L026,targeted_retest,addition,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L026,targeted_retest,counting_and_number_sense,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L026,targeted_retest,number_types,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L026,targeted_retest,place_value,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L026,targeted_retest,subtraction,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L027,formative_2,place_value,addition,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L028,formative_1,multiplication,operation_properties,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L028,formative_2,place_value,operation_properties,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L028,formative_4,addition,operation_properties,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L028,formative_4,number_types,operation_properties,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L028,formative_4,subtraction,operation_properties,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L029,formative_3,counting_and_number_sense,decimals,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L029,formative_3,place_value,decimals,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L029,formative_4,number_types,fractions,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L031,formative_2,counting_and_number_sense,number_types,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L031,targeted_retest,subtraction,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L032,targeted_retest,addition,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L032,targeted_retest,counting_and_number_sense,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L032,targeted_retest,number_types,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L034,formative_2,counting_and_number_sense,number_types,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L034,formative_2,place_value,number_types,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L035,formative_3,counting_and_number_sense,fractions,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L035,formative_3,place_value,fractions,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L035,formative_4,number_types,fractions,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L035,formative_4,addition,operation_properties,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L035,formative_4,subtraction,operation_properties,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L037,formative_2,decimals,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L039,formative_4,addition,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L039,formative_4,counting_and_number_sense,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L039,formative_4,number_types,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L039,formative_4,place_value,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L039,formative_4,subtraction,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L040,formative_2,counting_and_number_sense,addition,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L040,formative_2,decimals,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L040,formative_3,multiplication,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L040,formative_3,subtraction,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L040,formative_4,number_types,fractions,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L041,formative_2,counting_and_number_sense,operation_properties,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L041,formative_4,number_types,operation_properties,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L043,formative_4,addition,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L043,formative_4,number_types,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L043,formative_4,place_value,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L043,formative_4,subtraction,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L045,formative_2,counting_and_number_sense,addition,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L045,formative_2,place_value,addition,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L045,formative_4,decimals,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L046,formative_4,counting_and_number_sense,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L046,formative_4,number_types,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L046,formative_4,place_value,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L046,formative_4,subtraction,multiplication,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L048,formative_2,place_value,number_types,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L049,formative_2,counting_and_number_sense,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L049,formative_2,decimals,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L049,formative_2,fractions,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L049,formative_3,addition,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L049,formative_3,multiplication,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L049,formative_3,subtraction,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L049,formative_4,number_types,division,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L050,formative_2,counting_and_number_sense,subtraction,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
-L050,formative_2,place_value,subtraction,current advanced mastery evidence exposes the latest earlier graph ancestor below 0.50
+learner_id,trigger_block,concept_to_retest,evidence_concept,weak_evidence_block,reason
+L001,formative_2,counting_and_number_sense,addition,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L001,formative_2,number_types,addition,formative_2,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L001,formative_2,place_value,addition,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L003,formative_2,counting_and_number_sense,addition,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L003,formative_2,number_types,addition,formative_2,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L003,formative_2,place_value,addition,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L003,final,fractions,decimals,final,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L003,final,multiplication,operation_properties,final,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L004,baseline,number_types,addition,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L004,baseline,place_value,addition,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L004,baseline,exponents,logarithms,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L004,baseline,multiplication,logarithms,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L004,baseline,subtraction,logarithms,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L006,baseline,fractions,division,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L006,baseline,subtraction,division,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L007,formative_1,counting_and_number_sense,subtraction,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L007,formative_1,place_value,subtraction,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L007,final,addition,division,final,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L007,final,decimals,division,final,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L007,final,fractions,division,final,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L009,baseline,subtraction,multiplication,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L010,baseline,place_value,fractions,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L010,baseline,subtraction,multiplication,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L010,baseline,exponents,logarithms,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L011,targeted_retest,addition,multiplication,formative_2,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L011,targeted_retest,number_types,multiplication,formative_3,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L011,targeted_retest,place_value,multiplication,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L011,targeted_retest,subtraction,multiplication,formative_2,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L012,formative_2,decimals,division,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L013,formative_2,counting_and_number_sense,subtraction,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L013,formative_2,number_types,subtraction,formative_2,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L013,formative_2,place_value,subtraction,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L013,final,addition,subtraction,final,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L014,baseline,number_types,addition,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L014,baseline,fractions,division,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L014,baseline,multiplication,division,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L015,formative_4,addition,multiplication,formative_2,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L015,formative_4,counting_and_number_sense,multiplication,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L015,formative_4,number_types,multiplication,formative_3,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L015,formative_4,place_value,multiplication,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L015,formative_4,subtraction,multiplication,formative_2,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L017,formative_4,number_types,multiplication,formative_3,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L017,formative_4,place_value,multiplication,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L017,formative_4,subtraction,multiplication,formative_2,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L017,final,counting_and_number_sense,addition,final,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L018,formative_2,counting_and_number_sense,addition,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L018,formative_2,number_types,addition,formative_2,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L018,formative_2,place_value,addition,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L018,final,subtraction,multiplication,final,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L020,formative_3,counting_and_number_sense,number_types,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L022,final,counting_and_number_sense,addition,final,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L022,final,number_types,addition,final,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L022,final,place_value,addition,final,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L022,final,subtraction,multiplication,final,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L024,baseline,counting_and_number_sense,place_value,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L024,formative_2,number_types,addition,formative_2,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L024,formative_4,fractions,division,formative_4,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L025,baseline,subtraction,multiplication,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L027,baseline,counting_and_number_sense,number_types,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L027,baseline,place_value,number_types,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L027,final,number_types,addition,final,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L028,formative_1,counting_and_number_sense,addition,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L028,formative_1,number_types,addition,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L028,formative_1,place_value,addition,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L029,formative_2,counting_and_number_sense,number_types,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L029,formative_2,place_value,number_types,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L030,formative_3,place_value,number_types,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L031,baseline,addition,exponents,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L031,baseline,subtraction,exponents,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L031,formative_2,multiplication,operation_properties,formative_2,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L032,formative_2,counting_and_number_sense,addition,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L032,formative_2,number_types,addition,formative_2,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L032,formative_2,place_value,addition,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L032,final,exponents,logarithms,final,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L033,formative_1,counting_and_number_sense,place_value,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L034,baseline,addition,exponents,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L034,baseline,multiplication,exponents,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L034,baseline,number_types,exponents,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L034,baseline,place_value,exponents,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L034,baseline,subtraction,exponents,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L034,formative_4,decimals,division,formative_3,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L034,formative_4,fractions,division,formative_4,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L035,baseline,number_types,fractions,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L035,formative_2,decimals,division,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L036,formative_2,addition,division,formative_2,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L036,formative_2,counting_and_number_sense,division,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L036,formative_2,decimals,division,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L036,formative_2,fractions,division,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L036,formative_2,multiplication,division,formative_2,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L036,formative_2,number_types,division,formative_2,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L036,formative_2,place_value,division,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L036,formative_2,subtraction,division,formative_2,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L037,baseline,addition,multiplication,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L037,baseline,counting_and_number_sense,multiplication,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L037,baseline,number_types,multiplication,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L037,baseline,place_value,multiplication,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L037,baseline,subtraction,multiplication,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L038,formative_4,counting_and_number_sense,multiplication,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L038,formative_4,number_types,multiplication,formative_3,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L038,formative_4,place_value,multiplication,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L039,formative_2,counting_and_number_sense,multiplication,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L039,formative_2,number_types,multiplication,formative_2,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L039,formative_2,place_value,multiplication,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L039,formative_2,subtraction,multiplication,formative_2,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L039,final,addition,multiplication,final,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L040,baseline,counting_and_number_sense,number_types,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L040,formative_4,multiplication,division,formative_4,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L040,final,subtraction,multiplication,final,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L042,baseline,counting_and_number_sense,addition,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L042,baseline,number_types,addition,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L042,baseline,place_value,addition,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L043,formative_1,counting_and_number_sense,place_value,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L043,final,addition,subtraction,final,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L043,final,number_types,subtraction,final,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L043,final,exponents,logarithms,final,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L046,baseline,addition,subtraction,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L046,baseline,counting_and_number_sense,subtraction,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L046,baseline,number_types,subtraction,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L046,baseline,place_value,subtraction,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L046,formative_4,multiplication,operation_properties,formative_4,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L047,formative_2,counting_and_number_sense,addition,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L047,formative_2,place_value,addition,formative_1,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L047,formative_4,subtraction,multiplication,formative_2,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L048,baseline,counting_and_number_sense,number_types,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L049,baseline,counting_and_number_sense,division,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L049,baseline,decimals,division,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L049,baseline,fractions,division,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L049,baseline,number_types,division,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
+L049,baseline,place_value,division,baseline,advanced mastery evidence is strong while the latest available graph-ancestor evidence remains below 0.50
