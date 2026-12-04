@@ -3,6 +3,7 @@ import unittest
 from mastery_bn import (
     action_options,
     ancestors,
+    beta_binomial_log_marginal_likelihood,
     posterior_mastery,
     profile_concept_prior,
     recommend_retests_from_graph,
@@ -11,11 +12,16 @@ from mastery_bn import (
 
 
 class MasteryBayesianNetworkTests(unittest.TestCase):
-    def test_fractional_mastery_update_is_not_response_probability_update(self):
+    def test_beta_binomial_mastery_update_uses_conditional_beta_models(self):
         posterior = posterior_mastery(0.50, 8, 10)
         self.assertGreater(posterior, 0.50)
         self.assertLess(posterior, 1.0)
-        self.assertAlmostEqual(posterior, 0.655867, places=5)
+        self.assertAlmostEqual(posterior, 0.831306, places=5)
+
+    def test_beta_binomial_likelihood_favors_high_score_under_mastery_prior(self):
+        mastered = beta_binomial_log_marginal_likelihood(8, 10, 8, 2)
+        not_mastered = beta_binomial_log_marginal_likelihood(8, 10, 9, 11)
+        self.assertGreater(mastered, not_mastered)
 
     def test_profile_familiarity_prior_is_concept_specific(self):
         learner = {"education_stage": "undergraduate"}

@@ -78,8 +78,8 @@ It starts each learner/concept with `alpha=1`, `beta=1` and carries the resultin
 
 - concept-specific familiarity and education priors;
 - prerequisite-informed priors through the course graph;
-- `P(correct | mastered)=0.80` and `P(correct | not mastered)=0.45`;
-- fractional evidence weight `lambda=0.25`;
+- Beta response-rate priors `Beta(8,2)` conditional on mastery and `Beta(9,11)` conditional on non-mastery;
+- Beta-binomial marginal likelihoods for observed correct/total scores;
 - event-indexed posterior carry-forward;
 - graph-traversed ancestor retest recommendations;
 - explicit action options for each score band.
@@ -130,9 +130,9 @@ The estimator uses each concept's latest correct/total score to update a mastery
 
 The current dependency calculation uses an independence approximation when combining uncertain parent probabilities. The generator and estimator intentionally share provisional probabilities, so good synthetic evaluation results only show that the pipeline is internally consistent. They do not validate real-world mastery probabilities; use real pilot data and separately calibrated assumptions for that.
 
-### Softer confidence updates
+### Conditional response uncertainty
 
-The estimator currently uses illustrative response rates of 0.80 correct if mastered and 0.45 correct if not mastered, with `evidence_weight(0.25)`. The likelihood ratio for one test is raised to this fractional power before updating prior odds. This tempers the effect of a single assessment; it does not model learning after an intervention or establish empirically calibrated probabilities. The simulator uses the same response rates so synthetic evaluation remains internally aligned.
+Track B represents response-rate uncertainty with `Beta(8,2)` conditional on mastery and `Beta(9,11)` conditional on non-mastery. Observed correct/total scores are evaluated with Beta-binomial marginal likelihoods, then combined with the learner/concept mastery prior. These are transparent calibration assumptions for the synthetic MVP, not empirical estimates.
 
 `diagnostic_for_target(Target, Attempts, Survey, Diagnostic)` returns a target confidence, confidence labels for prerequisite ancestors, and a list of prerequisites with posterior below 0.50 tagged `potential_gap`. Confidence is the BN posterior expressed as a percentage; it should be presented as the model's current estimate, not a guarantee of mastery. Score-band actions remain a separate policy.
 

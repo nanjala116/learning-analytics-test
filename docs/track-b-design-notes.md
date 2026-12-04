@@ -17,12 +17,12 @@ K_{i,c}\in\{0,1\}
 for learner `i` and concept `c`, with a mastery-conditioned assessment likelihood:
 
 \[
-P(Y=1\mid K=1)=0.80,
+\theta_M\sim\operatorname{Beta}(8,2),
 \qquad
-P(Y=1\mid K=0)=0.45.
+\theta_{\neg M}\sim\operatorname{Beta}(9,11).
 \]
 
-For an observed score of `x` correct out of `n`, the likelihood ratio is tempered by `lambda=0.25` before updating the prior odds. This prevents a single small assessment from overwhelming the prior.
+The prior means are 0.80 and 0.45 respectively. For an observed score of `x` correct out of `n`, Track B computes the Beta-binomial marginal likelihood under each latent state and applies Bayes' rule to `P(K=1)`.
 
 The starting prior is selected in this order:
 
@@ -32,6 +32,8 @@ The starting prior is selected in this order:
 4. neutral root prior 0.50 when no other information is available.
 
 Later evidence blocks use the previous concept posterior as the next prior. Earlier attempts remain in the output history; they are not deleted when a retest occurs.
+
+`Beta(1,1)` remains the neutral prior for the Track A response-probability baseline when no information is available. Track B uses weakly informative conditional Beta priors because identical neutral conditional priors would make the mastery states observationally indistinguishable. These calibration assumptions are explicit and can be replaced with estimates from real assessment data.
 
 ## Action policy
 

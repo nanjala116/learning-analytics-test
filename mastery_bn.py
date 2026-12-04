@@ -3,8 +3,8 @@
 
 This module intentionally sits beside bayesian_mvp.py. The original module is a
 Beta-Bernoulli response-probability baseline. This module estimates latent
-mastery using profile/prerequisite priors and a mastery-conditioned response
-likelihood with fractional evidence weight.
+mastery using profile/prerequisite priors and Beta-binomial response models
+conditional on the latent mastery state.
 """
 
 from __future__ import annotations
@@ -18,12 +18,14 @@ from typing import Dict, Iterable, List, Mapping, Sequence, Tuple
 
 from synthetic_mvp import CONCEPTS, PREREQUISITES, score_band
 
-ROOT_MASTERy_PRIOR = 0.50
+ROOT_MASTERY_PRIOR = 0.50
 MASTERY_IF_ALL_PREREQUISITES_KNOWN = 0.82
 MASTERY_IF_SOME_PREREQUISITE_MISSING = 0.12
-PROBABILITY_CORRECT_IF_MASTERED = 0.80
-PROBABILITY_CORRECT_IF_NOT_MASTERED = 0.45
-EVIDENCE_WEIGHT = 0.25
+# Weakly informative calibration priors. Their means encode the transparent
+# MVP assumption that mastery makes a correct response more likely, while the
+# Beta distributions retain uncertainty about those response rates.
+MASTERED_RESPONSE_BETA = (8.0, 2.0)       # prior mean 0.80
+NOT_MASTERED_RESPONSE_BETA = (9.0, 11.0)  # prior mean 0.45
 FAMILIARITY_PRIORS = {
     "unfamiliar": 0.15,
     "vaguely_familiar": 0.35,
@@ -78,10 +80,10 @@ def profile_concept_prior(learner: Mapping[str, str], familiarity: Mapping[str, 
 def prerequisite_prior(concept: str, previous: Mapping[str, float]) -> Tuple[float, str]:
     parents = PREREQUISITES.get(concept, [])
     if not parents:
-        return ROOT_MASTERy_PRIOR, "neutral_root_prior"
+        return ROOT_MASTERY_PRIOR, "neutral_root_prior"
     known = [previous[parent] for parent in parents if parent in previous]
     if len(known) != len(parents):
-        return ROOT_MASTERy_PRIOR, "neutral_root_prior_missing_parent_evidence"
+        return ROOT_MASTERY_PRIOR, "neutral_root_prior_missing_parent_evidence"
     probability_all_known = math.prod(known)
     prior = (
         MASTERY_IF_ALL_PREREQUISITES_KNOWN * probability_all_known
@@ -90,21 +92,36 @@ def prerequisite_prior(concept: str, previous: Mapping[str, float]) -> Tuple[flo
     return prior, "prerequisite_independence_approximation"
 
 
-def posterior_mastery(prior: float, correct: int, total: int, evidence_weight: float = EVIDENCE_WEIGHT) -> float:
-    """Update P(mastered) with a mastery-conditioned response likelihood."""
+def beta_binomial_log_marginal_likelihood(correct: int, total: int, alpha: float, beta: float) -> float:
+    """Return log P(x correct out of n | Beta(alpha, beta) response rate)."""
+    if total < 0 or correct < 0 or correct > total or alpha <= 0 or beta <= 0:
+        raise ValueError("invalid score or Beta parameters")
+    return (
+        math.lgamma(total + 1) - math.lgamma(correct + 1) - math.lgamma(total - correct + 1)
+        + math.lgamma(alpha + correct) + math.lgamma(beta + total - correct)
+        - math.lgamma(alpha + beta + total)
+        - math.lgamma(alpha) - math.lgamma(beta) + math.lgamma(alpha + beta)
+    )
+
+
+def posterior_mastery(prior: float, correct: int, total: int) -> float:
+    """Infer P(mastered) using Beta-binomial marginal likelihoods."""
     if not 0.0 <= prior <= 1.0 or total < 0 or correct < 0 or correct > total:
         raise ValueError("invalid prior or score")
     if total == 0:
         return prior
-    if not 0.0 < evidence_weight <= 1.0:
-        raise ValueError("evidence_weight must be in (0, 1]")
-    known = (PROBABILITY_CORRECT_IF_MASTERED ** correct
-             * (1.0 - PROBABILITY_CORRECT_IF_MASTERED) ** (total - correct)) ** evidence_weight
-    unknown = (PROBABILITY_CORRECT_IF_NOT_MASTERED ** correct
-               * (1.0 - PROBABILITY_CORRECT_IF_NOT_MASTERED) ** (total - correct)) ** evidence_weight
-    numerator = prior * known
-    denominator = numerator + (1.0 - prior) * unknown
-    return prior if denominator == 0.0 else numerator / denominator
+    if prior == 0.0 or prior == 1.0:
+        return prior
+    log_mastered = math.log(prior) + beta_binomial_log_marginal_likelihood(
+        correct, total, *MASTERED_RESPONSE_BETA
+    )
+    log_not_mastered = math.log1p(-prior) + beta_binomial_log_marginal_likelihood(
+        correct, total, *NOT_MASTERED_RESPONSE_BETA
+    )
+    scale = max(log_mastered, log_not_mastered)
+    numerator = math.exp(log_mastered - scale)
+    denominator = numerator + math.exp(log_not_mastered - scale)
+    return numerator / denominator
 
 
 def confidence_label(probability: float) -> str:
@@ -187,7 +204,7 @@ def sequential_mastery_posteriors(
                     if profile_prior is None:
                         profile_prior, source = prerequisite_prior(concept, {**previous, **current})
                 else:
-                    profile_prior, source = previous.get(concept, ROOT_MASTERy_PRIOR), "previous_block_posterior"
+                    profile_prior, source = previous.get(concept, ROOT_MASTERY_PRIOR), "previous_block_posterior"
                 posterior = posterior_mastery(profile_prior, correct, total)
                 band, actions = action_options(correct, total)
                 current[concept] = posterior
@@ -203,6 +220,8 @@ def sequential_mastery_posteriors(
                     "posterior_mastery": round(posterior, 6),
                     "confidence_label": confidence_label(posterior),
                     "prior_source": source,
+                    "mastered_response_prior_mean": round(MASTERED_RESPONSE_BETA[0] / sum(MASTERED_RESPONSE_BETA), 6),
+                    "not_mastered_response_prior_mean": round(NOT_MASTERED_RESPONSE_BETA[0] / sum(NOT_MASTERED_RESPONSE_BETA), 6),
                 })
             previous.update(current)
     return output
@@ -239,7 +258,7 @@ def write_csv(path: Path, rows: List[Dict[str, object]]) -> None:
         path.write_text("learner_id,trigger_block,concept_to_retest,evidence_concept,reason\n", encoding="utf-8")
         return
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 

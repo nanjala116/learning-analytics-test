@@ -224,17 +224,17 @@ P(Y=1\mid K=1)=\theta_M
 P(Y=1\mid K=0)=\theta_{\neg M}
 \]
 
-The current repository uses illustrative fixed values of `0.80` and `0.45`. In the new architecture, these can initially be assigned proper Beta priors or explicit fixed assumptions while there is no real data:
+The MVP now represents these response probabilities with weakly informative conditional Beta priors. Their means encode the transparent initial assumptions while retaining uncertainty:
 
 \[
-\theta_M \sim \operatorname{Beta}(1,1)
+\theta_M \sim \operatorname{Beta}(8,2)
 \]
 
 \[
-\theta_{\neg M} \sim \operatorname{Beta}(1,1)
+\theta_{\neg M} \sim \operatorname{Beta}(9,11)
 \]
 
-If expert assumptions are deliberately introduced later, they must be documented as informative assumptions rather than presented as learned facts.
+The prior means are 0.80 and 0.45. These are explicit calibration assumptions, not learned facts. With an observed score of `x` correct out of `n`, the model uses the corresponding Beta-binomial marginal likelihood under each state and then applies Bayes' rule to the latent mastery probability. A neutral `Beta(1,1)` remains appropriate for an unconditioned response probability when no information is available, but identical `Beta(1,1)` priors for both conditional states would not distinguish mastery from non-mastery.
 
 A richer model can include question category and difficulty:
 
