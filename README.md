@@ -8,6 +8,7 @@ This is the active Python prototype for the arithmetic learning-analytics work. 
 |---|---|
 | Understand the current model and assumptions | [`docs/current-bayesian-network.md`](docs/current-bayesian-network.md) |
 | Run the current Bayesian network | `python3 mastery_bn.py --data-dir data/synthetic` |
+| Compare Version 3 with Track B | `python3 compare_v3_track_b.py --data-dir data/synthetic` |
 | Regenerate the synthetic cohort | `python3 synthetic_mvp.py --seed 123 --learners 50 --output-dir data/synthetic --familiarity-scenario informative` |
 | Run prior and response-likelihood experiments | `python3 track_b_prior_experiments.py --data-dir data/synthetic` |
 | Run all tests | `python3 -m unittest discover -v` |
@@ -36,6 +37,7 @@ The action policy uses the current assessment score: at least 80% is `mastered` 
 - [`mastery_bn.py`](mastery_bn.py) — the current concept-mastery model: concept graph, profile/prerequisite priors, Beta-binomial update, sequential carry-forward, score actions and one-time prerequisite retest triggers.
 - [`synthetic_mvp.py`](synthetic_mvp.py) — seeded generator for 50 fictional learners, concept familiarity ratings, question-level assessment responses and an evaluation-only hidden-mastery file. Familiarity is a noisy signal of baseline hidden mastery; scenario choices do not change the assessment outcomes.
 - [`bayesian_mvp.py`](bayesian_mvp.py) — separate `Beta(1,1)` response-rate evidence baseline for comparison; not the latent-mastery model.
+- [`compare_v3_track_b.py`](compare_v3_track_b.py) — learner-held-out, prequential response-prediction comparison with resource activity disabled.
 - [`track_b_prior_experiments.py`](track_b_prior_experiments.py) — learner-held-out prior comparisons, informative/uninformative/misleading/permuted rating scenarios, familiarity-mapping sensitivity, and conditional response-Beta concentration sensitivity.
 - [`tests/`](tests/) — unit tests for the generator, baseline, BN, graph retest logic and experiments.
 
@@ -53,6 +55,7 @@ The action policy uses the current assessment score: at least 80% is `mastered` 
 | `track_b_prior_ablation.csv` | Held-out metrics for prior, rating-signal and response-Beta sensitivity variants | Output of `track_b_prior_experiments.py` |
 | `mastery_posteriors.csv` | Sequential response-rate posterior means from the `Beta(1,1)` baseline | Output of `bayesian_mvp.py`; comparison only |
 | `retest_recommendations.csv` | Baseline model's simple retest suggestions | Output of `bayesian_mvp.py`; comparison only |
+| `v3_track_b_response_predictions.csv` | Held-out question-level predictions from Version 3 and Track B | Output of `compare_v3_track_b.py` |
 
 The generator and model commands below consume only the observable CSVs. The experiment runner reads hidden mastery only to score predictions after fitting/updating; it never supplies those labels to prior construction or inference. All reported experiment results are simulator diagnostics and do not establish real-world validity.
 
@@ -112,3 +115,17 @@ The Binomial update assumes that questions in one learner/concept/block are comp
 The command writes `data/synthetic/mastery_v3_posteriors.csv`, including prior/posterior means, Beta parameters, posterior uncertainty, resource activity, prior source, score band and available actions. The synthetic cohort has 50 learners, 45-question baseline/final assessments, 20-question formative or retest blocks, varied score trajectories, concept familiarity, learner background and resource activity. Hidden mastery is kept separate and is used only for synthetic evaluation.
 
 Version 3 is separate from the Version 1-style `bayesian_mvp.py` response-probability baseline and Version 2 Track B latent-mastery model. Earlier implementations remain available for comparison.
+
+## Compare Version 3 with Track B
+
+Run the first focused comparison with:
+
+```bash
+python3 compare_v3_track_b.py --data-dir data/synthetic --seed 123 --test-fraction 0.20
+```
+
+The experiment uses the same synthetic assessment responses for both models. It holds out learners rather than individual questions. For each held-out learner, each assessment block is predicted before that block updates the model. This is a prequential response-prediction test.
+
+The Version 3 prior concentration is documented as `kappa=10`. Resource activity is ignored in both models for this comparison. This keeps the first comparison focused on the prior structure and probabilistic update. The split is used for evaluation; no model parameters are fitted on the training learners yet.
+
+The command writes question-level predictions to `data/synthetic/v3_track_b_response_predictions.csv` and summary metrics to [`docs/version-3-track-b-response-comparison.md`](docs/version-3-track-b-response-comparison.md). It reports Brier score, log loss and accuracy at a 0.5 prediction threshold. Lower Brier score and log loss are better. Higher accuracy is better.
