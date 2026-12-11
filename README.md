@@ -9,6 +9,7 @@ This is the active Python prototype for the arithmetic learning-analytics work. 
 | Understand the current model and assumptions | [`docs/current-bayesian-network.md`](docs/current-bayesian-network.md) |
 | Run the current Bayesian network | `python3 mastery_bn.py --data-dir data/synthetic` |
 | Compare Version 3 with Track B | `python3 compare_v3_track_b.py --data-dir data/synthetic` |
+| Explore Version 3 kappa and prior encodings | [`notebooks/version_3_kappa_prior_experiments.ipynb`](notebooks/version_3_kappa_prior_experiments.ipynb) |
 | Regenerate the synthetic cohort | `python3 synthetic_mvp.py --seed 123 --learners 50 --output-dir data/synthetic --familiarity-scenario informative` |
 | Run prior and response-likelihood experiments | `python3 track_b_prior_experiments.py --data-dir data/synthetic` |
 | Run all tests | `python3 -m unittest discover -v` |
@@ -56,6 +57,8 @@ The action policy uses the current assessment score: at least 80% is `mastered` 
 | `mastery_posteriors.csv` | Sequential response-rate posterior means from the `Beta(1,1)` baseline | Output of `bayesian_mvp.py`; comparison only |
 | `retest_recommendations.csv` | Baseline model's simple retest suggestions | Output of `bayesian_mvp.py`; comparison only |
 | `v3_track_b_response_predictions.csv` | Held-out question-level predictions from Version 3 and Track B | Output of `compare_v3_track_b.py` |
+| `v3_kappa_prior_results.csv` | Overall held-out metrics for Version 3 kappa/prior configurations and Track B reference | Output of the experiment notebook |
+| `v3_kappa_prior_block_results.csv` | Held-out metrics by assessment block for the same configurations | Output of the experiment notebook |
 
 The generator and model commands below consume only the observable CSVs. The experiment runner reads hidden mastery only to score predictions after fitting/updating; it never supplies those labels to prior construction or inference. All reported experiment results are simulator diagnostics and do not establish real-world validity.
 
@@ -129,3 +132,9 @@ The experiment uses the same synthetic assessment responses for both models. It 
 The Version 3 prior concentration is documented as `kappa=10`. Resource activity is ignored in both models for this comparison. This keeps the first comparison focused on the prior structure and probabilistic update. The split is used for evaluation; no model parameters are fitted on the training learners yet.
 
 The command writes question-level predictions to `data/synthetic/v3_track_b_response_predictions.csv` and summary metrics to [`docs/version-3-track-b-response-comparison.md`](docs/version-3-track-b-response-comparison.md). It reports Brier score, log loss and accuracy at a 0.5 prediction threshold. Lower Brier score and log loss are better. Higher accuracy is better.
+
+## Explore kappa and prior encodings in a notebook
+
+Open [`notebooks/version_3_kappa_prior_experiments.ipynb`](notebooks/version_3_kappa_prior_experiments.ipynb) to compare Version 3 with `kappa` values of 2, 5, 10 and 20. The notebook tests neutral, familiarity, education and combined prior encodings. It reuses the same 10 held-out learners, disables resource activity, displays ranked metric tables, and plots heatmaps, kappa curves, block-level Brier scores and calibration.
+
+The executed notebook writes `v3_kappa_prior_results.csv` and `v3_kappa_prior_block_results.csv` under `data/synthetic/`. On the current synthetic split, education encoding gives the best Version 3 Brier and log-loss result at `kappa=10`. Accuracy is highest for education encoding at `kappa=20`. Track B remains better on Brier and log loss in the fixed reference comparison.
