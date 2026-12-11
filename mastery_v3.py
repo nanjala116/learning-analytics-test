@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Version 3: simple prerequisite-aware Beta-Binomial mastery model."""
+"""Version 3: sequential Beta-Binomial readiness model with informed priors."""
 
 from __future__ import annotations
 

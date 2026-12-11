@@ -97,15 +97,17 @@ python3 -m unittest discover -v
 
 This runs the current Python tests from `tests/`. The older Prolog test suite and its λ = 0.25 assumptions are archived in `version-1/` and are not part of the active Version 2 test command.
 
-## Version 3: simpler Beta-Binomial model
+## Version 3: simpler sequential Beta-Binomial model
 
-Version 3 is the recommended simplified model. It uses one continuous Beta distribution per learner and concept:
+Version 3 is the recommended simplified model to test alongside the older tracks. It is a sequential Beta-Binomial model whose prior mean is informed by the prerequisite DAG. It is not yet a conventional joint Bayesian network. Its one continuous parameter per learner and concept is the chance of answering a representative question correctly. It is a response-probability/readiness estimate, not automatically a probability of mastery.
 
 ```bash
 python3 mastery_v3.py --data-dir data/synthetic
 ```
 
-The model converts one prior mean into `Beta(alpha,beta)` with `kappa=10`, updates it with the standard correct/total score, and carries the posterior forward. Direct prerequisite posterior means influence the child prior mean. A boolean resource activity raises the next prior mean. There is no separate hidden mastered/not-mastered node or separate conditional response-rate distribution in Version 3.
+The model converts one prior mean into `Beta(alpha,beta)` with `kappa=10`, updates it with the standard correct/total score, and carries the posterior forward. Ordinary assessment blocks carry posterior `alpha,beta` forward cumulatively. A boolean resource activity is an intervention transition: it shifts the previous posterior mean on the logit scale and resets the transition prior to `kappa=10`. Direct prerequisite posterior means influence the child prior mean. There is no separate hidden mastered/not-mastered node or separate conditional response-rate distribution in Version 3.
+
+The Binomial update assumes that questions in one learner/concept/block are comparable and share one success probability. The synthetic generator varies question difficulty, so this is an explicit approximation for the MVP. A later item-difficulty model can be compared separately.
 
 The command writes `data/synthetic/mastery_v3_posteriors.csv`, including prior/posterior means, Beta parameters, posterior uncertainty, resource activity, prior source, score band and available actions. The synthetic cohort has 50 learners, 45-question baseline/final assessments, 20-question formative or retest blocks, varied score trajectories, concept familiarity, learner background and resource activity. Hidden mastery is kept separate and is used only for synthetic evaluation.
 
