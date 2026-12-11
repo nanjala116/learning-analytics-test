@@ -1,0 +1,7 @@
+pandas
+matplotlib
+seaborn
+jupyter
+nbformat
+nbclient
+ipython

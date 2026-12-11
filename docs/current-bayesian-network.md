@@ -1,91 +1,68 @@
-# Current Bayesian network — model and implementation notes
+# Current Bayesian network
 
-There is one active model: the latent-mastery Bayesian network. `bayesian_mvp.py` is retained only as a small comparison baseline; it estimates response probability and is not a second mastery network.
+## Purpose
 
-## Comparison only: Beta(1,1) response-rate updater
+`mastery_bn.py` is the current concept-level latent-mastery model. Mastery is not directly observed. For each learner and concept, the model estimates whether the learner has mastered it from assessment results and other evidence.
 
-`bayesian_mvp.py` starts every learner/concept pair with `Beta(1,1)` and updates the observed correct-response rate. Its output is a response-probability evidence benchmark. It should not be interpreted as a posterior probability of latent mastery.
+This follows the general idea behind school assessments: observed work is evidence used to judge achievement. A test score is evidence about mastery; it is not the mastery state itself. The action policy uses the score directly, while the Bayesian update estimates the hidden state and its uncertainty.
 
-## Active model: latent-mastery Bayesian network
+`bayesian_mvp.py` is only a response-rate comparison. Version 3 is archived under `version-3/`; it estimated the chance of a correct answer rather than the hidden mastery state used by the current model.
 
-`mastery_bn.py` estimates a latent mastery probability
+## How a score changes the estimate
 
-\[
-K_{i,c}\in\{0,1\}
-\]
+The network considers two possible learner states for each concept: mastered and not mastered. Each state has an assumed distribution for the number of correct answers:
 
-for learner `i` and concept `c`, with mastery-conditioned response rates
+| Learner state | Response-rate prior | Average correct-response rate |
+|---|---:|---:|
+| Mastered | `Beta(8, 2)` | 0.80 |
+| Not mastered | `Beta(9, 11)` | 0.45 |
 
-\[
-\theta_M\sim\operatorname{Beta}(8,2),
-\qquad
-\theta_{\neg M}\sim\operatorname{Beta}(9,11).
-\]
+The Beta distributions allow uncertainty around each average. The model calculates how likely the observed score would be under each state, then updates the chance of mastery. These settings are assumptions for the synthetic MVP. They are not measured from real learners.
 
-The prior means are 0.80 and 0.45 respectively. Given `x` correct responses from `n` questions, the active model calculates a Beta-binomial marginal likelihood under each latent state and uses Bayes' rule to update `P(K=1)`.
+## Where the starting estimate comes from
 
-### Mastery-prior source ordering
+The model selects the first available source in this order:
 
-For a concept, the active model uses:
+1. If familiarity and education priors are both set for the concept, it averages them equally.
+2. If only one is set, it uses that one.
+3. If neither is set, it uses available prerequisite estimates.
+4. If a root concept has no prerequisite evidence, it starts at 0.50.
 
-1. the equal-weight average of the familiarity-mapped prior and education prior when both are configured;
-2. the available familiarity or education prior when only one exists;
-3. a prerequisite-informed prior using current/latest prerequisite posteriors when neither profile source exists;
-4. neutral root prior 0.50 when there is no prerequisite evidence.
+Familiarity maps to these provisional starting values: `unfamiliar` 0.15, `vaguely_familiar` 0.35, `familiar` 0.60, and `confident` 0.80. `not_sure` does not supply a familiarity prior.
 
-Familiarity mappings are `unfamiliar`=0.15, `vaguely_familiar`=0.35, `familiar`=0.60, and `confident`=0.80; `not_sure` has no familiarity prior. The education keys match the generated cohort labels: `primary`, `lower_secondary`, `upper_secondary`, `undergraduate`, `postgraduate`, and `adult_continuing_education`. Equal weighting is a transparent modelling choice rather than an empirically established optimum.
+Education priors are currently set for addition only: primary 0.65, lower secondary 0.75, upper secondary 0.82, undergraduate 0.88, postgraduate 0.90, and adult continuing education 0.78. These are assumptions, not validated values.
 
-The configured education priors currently apply to `addition` only: `primary`=0.65, `lower_secondary`=0.75, `upper_secondary`=0.82, `undergraduate`=0.88, `postgraduate`=0.90, and `adult_continuing_education`=0.78. They are provisional assumptions, not empirically calibrated values. For other concepts, familiarity is used if available; otherwise the model falls back to prerequisite evidence. If all prerequisite posteriors `p_j` are available, the fallback is `0.82 × ∏p_j + 0.12 × (1 − ∏p_j)`; a root concept or missing prerequisite evidence uses 0.50.
+When all direct prerequisite estimates are available, the network combines them to form a prior for the next concept. If required prerequisite evidence is missing, it uses 0.50 instead. See `mastery_bn.py` for the settings used in this fallback.
 
-Later assessment blocks use the latest concept posterior as the current state estimate. Earlier attempts remain in history and are not added into a retake's new score.
+## Assessment attempts and actions
 
-`Beta(1,1)` remains the neutral prior for the response-probability comparison baseline. The active model uses differing conditional Beta priors because identical conditional models would make the mastery states observationally indistinguishable. These assumptions are explicit and should be recalibrated from real assessment data.
+Each assessment attempt has its own score and denominator. A retest does not add its questions to the previous attempt. Earlier attempts remain in the history. The latest concept estimate carries forward to the next assessment block.
 
-## Action policy
-
-The score band is derived from the current assessment's observed score, not the cumulative score across attempts. The agreed cutoffs and leading recommendations are:
+The recommendation comes from the current attempt's score:
 
 | Score | Band | Leading recommendation |
 |---|---|---|
 | 80% or higher | `mastered` | Proceed |
 | 50% to below 80% | `passed` | More practice |
-| 30% to below 50% | `weak` | View summary first; full review is optional |
-| Below 30% | `very_weak` | Full course review first |
+| 30% to below 50% | `weak` | View a summary first; full review is optional |
+| Below 30% | `very_weak` | Review the course first |
 
-The recommendation is guidance, not a restriction. `available_actions` offers `retake_test`, `view_summary` and `review_course` for any score band so learners can choose any combination; the separate `recommended_next_step` field records the leading suggestion. A future learner-interaction table should record the learner's selected actions separately from these options.
+All learners can choose any combination of `retake_test`, `view_summary` and `review_course`. The recommendation guides the learner; it does not block an option. A score band is an action rule, not a declaration that the hidden mastery state is certain.
 
-## Retest timing and graph traversal
+If a learner does well on an advanced concept while the latest evidence for a prerequisite is weak, the network flags that prerequisite for a retest. Each learner/prerequisite pair is flagged at most once. This adds an action recommendation; it does not change the stored score or mastery estimate.
 
-A high-confidence advanced result checks the latest available evidence for each graph ancestor, including evidence recorded in an earlier assessment block. If the latest prerequisite posterior remains below 0.50, that weak prerequisite's most recent row receives `prerequisite_gap_flag=true`, its actions include `retake_test`, and the advanced concept plus first trigger block are recorded. Each learner/prerequisite pair triggers at most once; later blocks do not repeat the same recommendation. This is a review action, not an automatic rewrite of mastery evidence.
+## From concept mastery to course mastery
 
-## Synthetic familiarity signal
+The current implementation estimates mastery one concept at a time. It does not yet combine those estimates into one course-level mastery result or define a certificate threshold.
 
-The generator samples each concept's self-reported familiarity conditional on evaluation-only baseline hidden mastery, with overlapping rating distributions so the rating remains noisy. The default `informative` scenario associates higher self-ratings with a higher chance of baseline mastery. Generator options `uninformative`, `misleading`, and `permuted` provide directional, null-signal, inverse-signal, and learner-concept misalignment sanity checks. The baseline hidden labels are never supplied to the inference functions.
+A later course-level rule needs to state which concepts are required, how prerequisite relationships affect the decision, and what evidence is enough to say the learner has met the course standard. School certificates are a useful analogy for evidence-based decisions, but the rule must be specified and tested for this course.
 
-The experiment runner also creates controlled familiarity variants from the same cohort ratings, so the four signal scenarios use the same assessment outcomes and learner-held-out split. This makes the scenario comparison paired and reproducible.
+## What the experiments test
 
-## Conditional response-rate Beta sensitivity
+`track_b_prior_experiments.py` compares prior choices, familiarity-signal scenarios and alternative strengths for the response assumptions. The generator keeps hidden mastery labels separate from model inputs. Those labels are used only to score results after inference.
 
-`track_b_prior_experiments.py` compares the default likelihood priors with distributions retaining the same conditional response means but changing concentration:
+All results use simulated learners and answers created from stated assumptions. They prove nothing about real learner mastery or teaching outcomes. Tests check that the code follows selected rules; they do not validate the rules with real data.
 
-| Variant | Mastered response prior | Non-mastered response prior | Interpretation |
-|---|---:|---:|---|
-| diffuse | `Beta(4,1)` | `Beta(4.5,5.5)` | Same means, less concentration |
-| default | `Beta(8,2)` | `Beta(9,11)` | Current active-model settings |
-| concentrated | `Beta(16,4)` | `Beta(18,22)` | Same means, more concentration |
+## Time and forgetting
 
-This isolates the effect of conditional-response uncertainty from the means. Prior-only metrics are computed without score updates; post-baseline metrics use the Beta-binomial update and latest earlier prerequisite evidence. The runner also reports observed correct rates by held-out hidden mastery state against the respective conditional prior means; those labels are evaluation-only.
-
-## Prior and signal experiments
-
-Run the learner-held-out comparison with:
-
-```bash
-python3 track_b_prior_experiments.py --data-dir data/synthetic
-```
-
-The output includes neutral, familiarity-only, education-only, and combined/prerequisite-informed priors; compressed and expanded familiarity mappings; four familiarity signal scenarios; and three response-Beta concentration settings. The test split is by learner, not by question. Hidden mastery is loaded only to calculate evaluation metrics. The scores are synthetic simulator diagnostics, not evidence of real-world prior validity or predictive performance. The generator is intentionally related to the tested signals, so success alone is not validation.
-
-## Synthetic assessment assumptions
-
-Question difficulty affects simulated correctness: introductory, standard, and challenging questions shift response probabilities. Baseline score bands influence later simulated learning response. These are explicit simulator assumptions for software testing, not empirical estimates, and must be calibrated or replaced using real pilot data before making claims about learner mastery.
+The model processes assessment blocks in order. It does not use calendar dates, elapsed time or a forgetting curve. Time-based change remains future work.

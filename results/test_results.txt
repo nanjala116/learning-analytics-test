@@ -29,6 +29,6 @@ test_experiment_is_learner_held_out_and_has_prior_and_posterior_metrics (tests.t
 test_response_beta_sensitivity_preserves_prior_stage_and_varies_posterior (tests.test_prior_experiments.PriorExperimentTests.test_response_beta_sensitivity_preserves_prior_stage_and_varies_posterior) ... ok
 
 ----------------------------------------------------------------------
-Ran 29 tests in 0.964s
+Ran 29 tests in 0.970s
 
 OK

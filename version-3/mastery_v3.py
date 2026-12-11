@@ -131,15 +131,17 @@ def posterior_sd(alpha: float, beta: float) -> float:
     return math.sqrt(alpha * beta / (total * total * (total + 1.0)))
 
 
-def actions(correct: int, total: int, posterior: float, sd: float) -> Tuple[str, List[str]]:
+def actions(correct: int, total: int) -> Tuple[str, str, List[str]]:
     band = score_band(correct, total)
-    if posterior >= 0.80 and sd < 0.12:
-        return band, ["continue", "optional_extension"]
-    if posterior >= 0.70:
-        return band, ["practice", "view_summary", "retake_test"]
-    if posterior < 0.50:
-        return band, ["review_course", "view_summary", "retake_test"]
-    return band, ["practice", "view_summary", "retake_test"]
+    recommendation = {
+        "mastered": "proceed",
+        "passed": "more_practice",
+        "weak": "view_summary",
+        "very_weak": "review_course",
+    }[band]
+    # These are learner choices, not restrictions. Any combination is allowed.
+    available = ["retake_test", "view_summary", "review_course"]
+    return band, recommendation, available
 
 
 def sequential_posteriors(
@@ -164,9 +166,13 @@ def sequential_posteriors(
         previous: Dict[str, Tuple[float, float]] = {}
         for block in sorted(blocks_by_learner[learner_id], key=lambda item: BLOCK_ORDER.get(item, 99)):
             current_means: Dict[str, float] = {}
+            current_parameters: Dict[str, Tuple[float, float]] = {}
             for concept in CONCEPT_ORDER:
                 key = (learner_id, block, concept)
                 if key not in totals:
+                    if concept in previous:
+                        current_parameters[concept] = previous[concept]
+                        current_means[concept] = previous[concept][0] / sum(previous[concept])
                     continue
                 correct, total, activity_questions = totals[key]
                 activity = activity_questions > 0
@@ -183,8 +189,9 @@ def sequential_posteriors(
                 posterior_alpha, posterior_beta = beta_update(prior_alpha, prior_beta, correct, total)
                 posterior_mean = posterior_alpha / (posterior_alpha + posterior_beta)
                 sd = posterior_sd(posterior_alpha, posterior_beta)
-                band, available_actions = actions(correct, total, posterior_mean, sd)
+                band, recommendation, available_actions = actions(correct, total)
                 current_means[concept] = posterior_mean
+                current_parameters[concept] = (posterior_alpha, posterior_beta)
                 output.append({
                     "learner_id": learner_id,
                     "assessment_block": block,
@@ -193,6 +200,7 @@ def sequential_posteriors(
                     "total": total,
                     "resource_activity": int(activity),
                     "score_band": band,
+                    "recommended_next_step": recommendation,
                     "prior_source": prior_source,
                     "prior_mean": round(prior_mean, 6),
                     "prior_alpha": round(prior_alpha, 6),
@@ -203,12 +211,7 @@ def sequential_posteriors(
                     "posterior_sd": round(sd, 6),
                     "available_actions": ";".join(available_actions),
                 })
-            for concept, (alpha, beta) in previous.items():
-                current_means.setdefault(concept, alpha / (alpha + beta))
-            previous = {
-                row["concept"]: (float(row["posterior_alpha"]), float(row["posterior_beta"]))
-                for row in output if row["learner_id"] == learner_id and row["assessment_block"] == block
-            }
+            previous = current_parameters
     return output
 
 
