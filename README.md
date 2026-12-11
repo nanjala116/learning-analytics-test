@@ -59,6 +59,8 @@ The action policy uses the current assessment score: at least 80% is `mastered` 
 | `v3_track_b_response_predictions.csv` | Held-out question-level predictions from Version 3 and Track B | Output of `compare_v3_track_b.py` |
 | `v3_kappa_prior_results.csv` | Overall held-out metrics for Version 3 kappa/prior configurations and Track B reference | Output of the experiment notebook |
 | `v3_kappa_prior_block_results.csv` | Held-out metrics by assessment block for the same configurations | Output of the experiment notebook |
+| `v3_familiarity_weight_results.csv` | Overall held-out metrics for Version 3 familiarity weights and kappa values | Output of the extended experiment notebook |
+| `v3_familiarity_weight_block_results.csv` | Held-out metrics by assessment block for familiarity-weight configurations | Output of the extended experiment notebook |
 
 The generator and model commands below consume only the observable CSVs. The experiment runner reads hidden mastery only to score predictions after fitting/updating; it never supplies those labels to prior construction or inference. All reported experiment results are simulator diagnostics and do not establish real-world validity.
 
@@ -137,4 +139,4 @@ The command writes question-level predictions to `data/synthetic/v3_track_b_resp
 
 Open [`notebooks/version_3_kappa_prior_experiments.ipynb`](notebooks/version_3_kappa_prior_experiments.ipynb) to compare Version 3 with `kappa` values of 2, 5, 10 and 20. The notebook tests neutral, familiarity, education and combined prior encodings. It reuses the same 10 held-out learners, disables resource activity, displays ranked metric tables, and plots heatmaps, kappa curves, block-level Brier scores and calibration.
 
-The executed notebook writes `v3_kappa_prior_results.csv` and `v3_kappa_prior_block_results.csv` under `data/synthetic/`. On the current synthetic split, education encoding gives the best Version 3 Brier and log-loss result at `kappa=10`. Accuracy is highest for education encoding at `kappa=20`. Track B remains better on Brier and log loss in the fixed reference comparison.
+The executed notebook writes `v3_kappa_prior_results.csv` and `v3_kappa_prior_block_results.csv` under `data/synthetic/`. It also tests a familiarity weight `w_F` from 0 to 1. When both familiarity and education are available, the profile mean is `w_F*familiarity + (1-w_F)*education`. When only familiarity is available, it is shrunk toward the neutral mean of 0.50. On the current synthetic split, `w_F=0` with `kappa=10` gives the best Version 3 Brier and log-loss result. This favors the education/neutral side of the prior under this experiment. The weight is not calibrated yet.
