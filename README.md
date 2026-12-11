@@ -96,3 +96,17 @@ python3 -m unittest discover -v
 ```
 
 This runs the current Python tests from `tests/`. The older Prolog test suite and its λ = 0.25 assumptions are archived in `version-1/` and are not part of the active Version 2 test command.
+
+## Version 3: simpler Beta-Binomial model
+
+Version 3 is the recommended simplified model. It uses one continuous Beta distribution per learner and concept:
+
+```bash
+python3 mastery_v3.py --data-dir data/synthetic
+```
+
+The model converts one prior mean into `Beta(alpha,beta)` with `kappa=10`, updates it with the standard correct/total score, and carries the posterior forward. Direct prerequisite posterior means influence the child prior mean. A boolean resource activity raises the next prior mean. There is no separate hidden mastered/not-mastered node or separate conditional response-rate distribution in Version 3.
+
+The command writes `data/synthetic/mastery_v3_posteriors.csv`, including prior/posterior means, Beta parameters, posterior uncertainty, resource activity, prior source, score band and available actions. The synthetic cohort has 50 learners, 45-question baseline/final assessments, 20-question formative or retest blocks, varied score trajectories, concept familiarity, learner background and resource activity. Hidden mastery is kept separate and is used only for synthetic evaluation.
+
+Version 3 is separate from the Version 1-style `bayesian_mvp.py` response-probability baseline and Version 2 Track B latent-mastery model. Earlier implementations remain available for comparison.
