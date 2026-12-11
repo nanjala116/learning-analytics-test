@@ -271,8 +271,9 @@ def write_summary(path: Path, summary: Mapping[str, object]) -> None:
                      "Each assessment block is predicted before its answers update the model. Resource activity "
                      "is disabled for both models.\n\n")
         handle.write("## Protocol\n\n")
-        handle.write(f"- Learners in training split: {summary['train_learner_count']}\n")
+        handle.write(f"- Other learners not used in this evaluation: {summary['train_learner_count']}\n")
         handle.write(f"- Learners in held-out split: {summary['test_learner_count']}\n")
+        handle.write("- Model settings fitted on the other learners: no\n")
         handle.write(f"- Beta prior concentration for Version 3: kappa = {summary['kappa']}\n")
         handle.write("- Prediction unit: individual assessment question\n")
         handle.write("- Resource activity used: no\n\n")
@@ -285,10 +286,15 @@ def write_summary(path: Path, summary: Mapping[str, object]) -> None:
                 f"| {label} | {result['n_questions']} | {result['brier']:.6f} | "
                 f"{result['log_loss']:.6f} | {result['accuracy_at_0_5']:.6f} |\n"
             )
-        handle.write("\n## Interpretation\n\n")
-        handle.write("Lower Brier score and lower log loss are better. Higher accuracy is better. "
-                     "These are synthetic diagnostics for the declared split and assumptions. They do not establish "
-                     "real-world mastery accuracy.\n")
+        handle.write("\n## How to read the scores\n\n")
+        handle.write("A Brier score is the average squared difference between a predicted probability and the "
+                     "observed answer (0 or 1). Zero is perfect; lower is better. Log loss also scores probabilities "
+                     "and penalizes confident wrong predictions more; lower is better. Accuracy at 0.5 is the share "
+                     "of answers classified correctly when probabilities of at least 0.5 count as a prediction of "
+                     "correct. These metrics score question responses, not mastery estimates.\n\n")
+        handle.write("## Limits\n\n")
+        handle.write("This is one evaluation split from generated learner data. The generator and models share "
+                     "assumptions. The results prove nothing about real learners, mastery or teaching outcomes.\n")
 
 
 def main() -> None:
